@@ -50,40 +50,45 @@
   }
 
   // ──────────────────────────────────────────────────────────────────────────
-  // 1. CONSTELLATIONS
-  //    Pontos flutuantes que se conectam com linhas quando próximos.
-  //    Efeito de "grafo de conhecimento" — ideal para app de IA/Riscos.
-  //
-  //    QUANTIDADE AUMENTADA: 55 → 90 estrelas, distância de conexão 130 → 160
+  // 1. CONSTELLATIONS → NEBULOSA VIVA (v2)
+  //    3 camadas de profundidade com parallax do mouse, conexões que
+  //    reagem ao cursor, anéis orbitais, ondas de energia, estrelas
+  //    cadentes e faíscas. Mesmo nome/API de antes.
   // ──────────────────────────────────────────────────────────────────────────
+  const _mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false };
+  const _reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   function _initConstellations() {
     const canvas = _makeCanvas('bg-constellations');
-    const ctx    = canvas.getContext('2d');
-    const dpr    = Math.min(window.devicePixelRatio || 1, 2);
-    const STARS  = window.innerWidth < 768 ? 48 : 90;
-    const DIST   = 160;  // era 130 — conexões mais visíveis com mais estrelas
-    let W, H, t = 0, stars = [];
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const mobile = window.innerWidth < 768;
+    const STARS = mobile ? 70 : 150;
+    const DIST = mobile ? 120 : 165;
+    let W, H, t = 0, stars = [], waves = [], meteors = [], lastWave = 0, lastMeteor = 0;
+    const palette = ['#9a7bff', '#39d5e8', '#e05cff', '#c9d4ff'];
 
     function resize() {
       W = window.innerWidth; H = window.innerHeight;
-      canvas.width  = W * dpr; canvas.height = H * dpr;
+      canvas.width = W * dpr; canvas.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     function initStars() {
       stars = [];
       for (let i = 0; i < STARS; i++) {
+        const depth = Math.random(); // 0 longe, 1 perto
         stars.push({
-          x:     Math.random() * W,
-          y:     Math.random() * H,
-          vx:    (Math.random() - 0.5) * 0.18,
-          vy:    (Math.random() - 0.5) * 0.18,
-          r:     0.8 + Math.random() * 0.9,
+          x: Math.random() * W, y: Math.random() * H,
+          vx: (Math.random() - 0.5) * (0.08 + depth * 0.3),
+          vy: (Math.random() - 0.5) * (0.08 + depth * 0.3),
+          r: 0.6 + depth * 1.9, depth,
+          color: palette[Math.floor(Math.random() * palette.length)],
           phase: Math.random() * Math.PI * 2,
+          spark: Math.random() < 0.08,
         });
       }
     }
-    resize();
-    initStars();
+    resize(); initStars();
     const _ro = () => { resize(); initStars(); };
     window.addEventListener('resize', _ro);
 
@@ -93,45 +98,114 @@
         return;
       }
       requestAnimationFrame(draw);
-      t += 0.012;
+      t += 0.016;
       ctx.clearRect(0, 0, W, H);
-      const c = _getEffectColor();
+      // mouse suavizado (parallax)
+      if (_mouse.active) {
+        _mouse.x += (_mouse.tx - _mouse.x) * 0.06;
+        _mouse.y += (_mouse.ty - _mouse.y) * 0.06;
+      }
+      const px = _mouse.active ? (_mouse.x / W - 0.5) : 0;
+      const py = _mouse.active ? (_mouse.y / H - 0.5) : 0;
 
-      // Move estrelas (wrap nas bordas — como toroidal)
-      for (const s of stars) {
-        s.x += s.vx; s.y += s.vy;
-        if (s.x < 0) s.x = W; else if (s.x > W) s.x = 0;
-        if (s.y < 0) s.y = H; else if (s.y > H) s.y = 0;
+      // Anéis orbitais ao redor de um núcleo fora do centro
+      const cx = W * 0.72 - px * 30, cy = H * 0.3 - py * 30;
+      for (let i = 0; i < 3; i++) {
+        const rr = 90 + i * 74 + Math.sin(t * 0.5 + i) * 8;
+        ctx.save();
+        ctx.translate(cx, cy); ctx.rotate(-0.42 + t * 0.02 * (i % 2 ? -1 : 1));
+        ctx.scale(1, 0.42);
+        ctx.strokeStyle = palette[i % palette.length];
+        ctx.globalAlpha = 0.1 + 0.05 * Math.sin(t + i * 2);
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([3, 9]); ctx.lineDashOffset = -t * 22 * (i + 1);
+        ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        // planeta orbitando
+        const a = t * (0.35 - i * 0.07) + i * 2.1;
+        ctx.globalAlpha = 0.85; ctx.fillStyle = palette[(i + 1) % palette.length];
+        ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      ctx.shadowBlur = 0;
+
+      // Ondas de energia expandindo do núcleo
+      if (t - lastWave > 3.4) { waves.push({ r: 12, a: 0.32 }); lastWave = t; }
+      waves = waves.filter(w => w.a > 0.004);
+      for (const w of waves) {
+        w.r += 1.7; w.a *= 0.988;
+        ctx.strokeStyle = '#39d5e8'; ctx.globalAlpha = w.a; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(cx, cy, w.r, 0, Math.PI * 2); ctx.stroke();
       }
 
-      // Linhas entre estrelas próximas (opacidade inversamente proporcional à distância)
-      ctx.strokeStyle = c;
-      ctx.lineWidth   = 0.5;
-      for (let i = 0; i < stars.length; i++) {
-        for (let j = i + 1; j < stars.length; j++) {
-          const dx   = stars[i].x - stars[j].x;
-          const dy   = stars[i].y - stars[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < DIST) {
-            ctx.globalAlpha = (1 - dist / DIST) * 0.35;
-            ctx.beginPath();
-            ctx.moveTo(stars[i].x, stars[i].y);
-            ctx.lineTo(stars[j].x, stars[j].y);
-            ctx.stroke();
+      // Estrelas cadentes ocasionais
+      if (!mobile && t - lastMeteor > 4.5 + Math.random() * 4) {
+        meteors.push({ x: Math.random() * W * 0.8 + W * 0.15, y: -10, vx: -(5 + Math.random() * 4), vy: 6 + Math.random() * 4, life: 1 });
+        lastMeteor = t;
+      }
+      meteors = meteors.filter(m => m.life > 0 && m.y < H + 60);
+      for (const m of meteors) {
+        m.x += m.vx; m.y += m.vy; m.life -= 0.012;
+        const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 13, m.y - m.vy * 13);
+        grad.addColorStop(0, 'rgba(255,255,255,' + (0.9 * m.life) + ')');
+        grad.addColorStop(1, 'transparent');
+        ctx.strokeStyle = grad; ctx.globalAlpha = 1; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - m.vx * 13, m.y - m.vy * 13); ctx.stroke();
+      }
+
+      // Posições com parallax por profundidade + atração suave ao mouse
+      const pos = stars.map(s => {
+        s.x += s.vx; s.y += s.vy;
+        if (s.x < -20) s.x = W + 20; else if (s.x > W + 20) s.x = -20;
+        if (s.y < -20) s.y = H + 20; else if (s.y > H + 20) s.y = -20;
+        let x = s.x - px * 46 * s.depth, y = s.y - py * 46 * s.depth;
+        if (_mouse.active) {
+          const dx = _mouse.x - x, dy = _mouse.y - y, d = Math.hypot(dx, dy);
+          if (d < 190 && d > 1) { const f = (1 - d / 190) * 14 * s.depth; x += dx / d * f; y += dy / d * f; }
+        }
+        return { x, y, s };
+      });
+
+      // Conexões entre próximas + teia até o mouse
+      ctx.lineWidth = 0.6;
+      for (let i = 0; i < pos.length; i++) {
+        for (let j = i + 1; j < pos.length; j++) {
+          const dx = pos[i].x - pos[j].x, dy = pos[i].y - pos[j].y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < DIST * DIST) {
+            ctx.strokeStyle = pos[i].s.color;
+            ctx.globalAlpha = (1 - Math.sqrt(d2) / DIST) * 0.34;
+            ctx.beginPath(); ctx.moveTo(pos[i].x, pos[i].y); ctx.lineTo(pos[j].x, pos[j].y); ctx.stroke();
+          }
+        }
+        if (_mouse.active) {
+          const dx = _mouse.x - pos[i].x, dy = _mouse.y - pos[i].y, d = Math.hypot(dx, dy);
+          if (d < 230) {
+            ctx.strokeStyle = '#39d5e8';
+            ctx.globalAlpha = (1 - d / 230) * 0.5;
+            ctx.beginPath(); ctx.moveTo(pos[i].x, pos[i].y); ctx.lineTo(_mouse.x, _mouse.y); ctx.stroke();
           }
         }
       }
 
-      // Pontos com twinkle suave (seno no tempo)
-      ctx.fillStyle = c;
-      for (const s of stars) {
-        const tw = 0.5 + 0.5 * Math.sin(t * 2 + s.phase);
-        ctx.globalAlpha = 0.14 + tw * 0.40;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fill();
+      // Pontos com brilho, alguns em forma de faísca de 4 pontas
+      for (const p of pos) {
+        const tw = 0.5 + 0.5 * Math.sin(t * 2.4 + p.s.phase);
+        ctx.fillStyle = p.s.color;
+        ctx.globalAlpha = 0.16 + tw * 0.62;
+        ctx.shadowColor = p.s.color; ctx.shadowBlur = p.s.depth > 0.72 ? 12 : 0;
+        if (p.s.spark) {
+          const r = p.s.r * (2.6 + tw * 2);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y - r); ctx.quadraticCurveTo(p.x, p.y, p.x + r, p.y);
+          ctx.quadraticCurveTo(p.x, p.y, p.x, p.y + r); ctx.quadraticCurveTo(p.x, p.y, p.x - r, p.y);
+          ctx.quadraticCurveTo(p.x, p.y, p.x, p.y - r); ctx.fill();
+        } else {
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.s.r, 0, Math.PI * 2); ctx.fill();
+        }
       }
-      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     }
     draw();
   }
@@ -424,6 +498,47 @@
       _pausedEffect = 'none';
     }
   });
+
+
+  // ── Interações v2: luz do mouse, spotlight, tilt 3D e hover magnético ──
+  (function _odInteractions() {
+    if (_reduced() || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+    let raf = null;
+    document.addEventListener('pointermove', (e) => {
+      _mouse.tx = e.clientX; _mouse.ty = e.clientY; _mouse.active = true;
+      if (_mouse.x < -9000) { _mouse.x = e.clientX; _mouse.y = e.clientY; }
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = null;
+        document.documentElement.style.setProperty('--od-mx', e.clientX + 'px');
+        document.documentElement.style.setProperty('--od-my', e.clientY + 'px');
+        const card = e.target.closest && e.target.closest('.chip,.tool-card,.note-card,.theme-card');
+        if (card) {
+          const r = card.getBoundingClientRect();
+          const rx = (e.clientX - r.left) / r.width, ry = (e.clientY - r.top) / r.height;
+          card.style.setProperty('--mx', (rx * 100) + '%');
+          card.style.setProperty('--my', (ry * 100) + '%');
+          if (card.classList.contains('chip')) {
+            card.style.transform = 'perspective(760px) rotateX(' + ((0.5 - ry) * 7) + 'deg) rotateY(' + ((rx - 0.5) * 9) + 'deg) translateY(-5px)';
+          }
+        }
+        const mag = e.target.closest && e.target.closest('#new-chat-btn,.icon-btn.send');
+        if (mag) {
+          const r = mag.getBoundingClientRect();
+          const dx = (e.clientX - (r.left + r.width / 2)) * 0.16;
+          const dy = (e.clientY - (r.top + r.height / 2)) * 0.22;
+          mag.style.transform = 'translate(' + dx + 'px,' + (dy - 1) + 'px)';
+        }
+      });
+    }, { passive: true });
+    document.addEventListener('pointerout', (e) => {
+      const card = e.target.closest && e.target.closest('.chip');
+      if (card && !card.contains(e.relatedTarget)) card.style.transform = '';
+      const mag = e.target.closest && e.target.closest('#new-chat-btn,.icon-btn.send');
+      if (mag && !mag.contains(e.relatedTarget)) mag.style.transform = '';
+    }, { passive: true });
+    document.addEventListener('pointerleave', () => { _mouse.active = false; });
+  })();
 
   // Expõe a API globalmente (como window.BgEffects)
   window.BgEffects = BgEffects;

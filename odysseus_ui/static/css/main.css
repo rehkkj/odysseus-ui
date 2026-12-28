@@ -1936,3 +1936,142 @@ button:active{transform:translateY(1px) scale(.985)}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   body::before,.empty-state::before{animation:none!important}
 }
+
+/* =============================================================================
+   ODYSSEUS V2 — NEBULOSA VIVA: fundo em camadas + animação em tudo
+   Aurora fluida, grade com pulso, vinheta viva, luz que segue o mouse,
+   bordas com luz correndo, cards 3D com spotlight, entradas escalonadas.
+   ============================================================================= */
+:root{--od-mx:50vw;--od-my:30vh;--od-aurora-speed:16s}
+/* Camada 1: aurora fluida multicolorida respirando */
+body::before{inset:-30%;opacity:.85;filter:blur(30px) saturate(1.25);
+  background:
+   radial-gradient(38% 30% at 82% 8%,color-mix(in srgb,var(--accent) 34%,transparent),transparent 70%),
+   radial-gradient(34% 28% at 8% 90%,color-mix(in srgb,var(--od-cyan) 24%,transparent),transparent 70%),
+   radial-gradient(30% 26% at 55% 115%,color-mix(in srgb,var(--od-pink) 20%,transparent),transparent 70%),
+   radial-gradient(26% 22% at 18% 18%,color-mix(in srgb,var(--od-violet) 22%,transparent),transparent 70%);
+  animation:od-aurora2 var(--od-aurora-speed) ease-in-out infinite alternate}
+@keyframes od-aurora2{0%{transform:translate3d(-3%,-2%,0) rotate(-2deg) scale(1)}50%{transform:translate3d(2%,3%,0) rotate(2deg) scale(1.1)}100%{transform:translate3d(4%,-3%,0) rotate(-1deg) scale(1.05)}}
+/* Camada 2: grade luminosa com pulso viajando + luz do mouse + vinheta viva */
+body::after{opacity:.5;
+  background:
+   radial-gradient(520px 520px at var(--od-mx) var(--od-my),color-mix(in srgb,var(--accent) 15%,transparent),transparent 65%),
+   radial-gradient(120% 90% at 50% 42%,transparent 52%,rgba(2,3,10,.55) 100%),
+   linear-gradient(color-mix(in srgb,var(--border) 42%,transparent) 1px,transparent 1px),
+   linear-gradient(90deg,color-mix(in srgb,var(--border) 42%,transparent) 1px,transparent 1px);
+  background-size:auto,auto,72px 72px,72px 72px;
+  mask-image:none;animation:od-vignette 9s ease-in-out infinite alternate}
+@keyframes od-vignette{from{opacity:.42}to{opacity:.58}}
+/* Hero: halo orbital girando + anéis */
+.empty-state::before{width:min(680px,92vw);filter:blur(38px);opacity:.95;animation:od-halo-spin 26s linear infinite}
+@keyframes od-halo-spin{from{transform:translateX(-50%) rotate(0)}to{transform:translateX(-50%) rotate(360deg)}}
+.empty-state h2{animation:od-shimmer 5.5s linear infinite,od-title-float 7s ease-in-out infinite;filter:drop-shadow(0 10px 42px color-mix(in srgb,var(--accent) 34%,transparent))}
+@keyframes od-title-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.empty-state p{animation:od-rise .8s .15s var(--od-ease) both}
+.empty-state::after{animation:od-pop .7s var(--od-ease) both,od-badge-glow 3.2s ease-in-out infinite}
+@keyframes od-badge-glow{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent)}50%{box-shadow:0 0 26px color-mix(in srgb,var(--accent) 42%,transparent)}}
+/* Cards: spotlight seguindo o mouse, tilt 3D (JS), luz correndo na borda */
+.chip,.tool-card,.note-card,.theme-card{position:relative;transform-style:preserve-3d;will-change:transform}
+.chip{overflow:hidden;transition:transform .35s var(--od-ease),border-color .25s,box-shadow .35s,background .25s}
+.chip::after,.tool-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--od-cyan) 20%,transparent),transparent 65%)}
+.chip:hover::after,.tool-card:hover::after{opacity:1}
+.chip:hover{box-shadow:var(--od-glow),0 26px 60px rgba(0,0,0,.4)}
+.chip::before{animation:od-spark-spin 6s ease-in-out infinite}
+@keyframes od-spark-spin{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(90deg) scale(1.25)}}
+/* Borda com luz correndo nos cards em hover e no input sempre */
+.chip:hover,.tool-card.running{border-color:transparent;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 24%,var(--bg-elevated)),color-mix(in srgb,var(--bg-secondary) 72%,transparent)) padding-box,
+  conic-gradient(from var(--od-angle),transparent 0 68%,var(--od-cyan) 82%,var(--od-pink) 92%,transparent 100%) border-box;
+  animation:od-border-run 2.6s linear infinite}
+#input-row{animation:od-border-run 9s linear infinite}
+#input-row:focus-within{animation:od-border-run 3.2s linear infinite;box-shadow:var(--od-glow),0 0 70px color-mix(in srgb,var(--accent) 26%,transparent)}
+/* Sidebar: varredura de luz, itens escalonados */
+#sidebar::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--accent) 12%,transparent),transparent);
+  background-size:100% 220px;background-repeat:no-repeat;animation:od-scan 7s linear infinite}
+@keyframes od-scan{from{background-position:0 -220px}to{background-position:0 120%}}
+.history-session:nth-child(1){animation-delay:.02s}.history-session:nth-child(2){animation-delay:.06s}.history-session:nth-child(3){animation-delay:.1s}.history-session:nth-child(4){animation-delay:.14s}.history-session:nth-child(5){animation-delay:.18s}.history-session:nth-child(6){animation-delay:.22s}.history-session:nth-child(7){animation-delay:.26s}.history-session:nth-child(8){animation-delay:.3s}
+.history-session:hover{box-shadow:0 12px 30px rgba(0,0,0,.3),inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent)}
+#new-chat-btn{animation:od-shimmer 4.5s linear infinite}
+#new-chat-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);animation:od-sheen 3.8s ease-in-out infinite}
+@keyframes od-sheen{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+/* Header: linha de energia animada + ícone orbital */
+#main-header::after{background:linear-gradient(90deg,transparent,var(--od-cyan),var(--accent),var(--od-pink),transparent);background-size:200% 100%;animation:od-shimmer 5s linear infinite;opacity:.9}
+#header-title .app-icon{overflow:hidden;animation:od-icon-breathe 4.5s ease-in-out infinite}
+#header-title .app-icon svg{width:24px;height:24px;display:block;animation:od-icon-orbit 14s linear infinite}
+@keyframes od-icon-breathe{0%,100%{box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 26%,transparent)}50%{box-shadow:0 10px 38px color-mix(in srgb,var(--od-cyan) 42%,transparent)}}
+@keyframes od-icon-orbit{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+/* Mensagens: entrada com blur, brilho no papel */
+.message-wrapper{animation:od-msg-in .6s var(--od-ease) both}
+@keyframes od-msg-in{from{opacity:0;transform:translateY(18px) scale(.99);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.message-role-label::before{animation:od-dot-pulse 2.2s ease-in-out infinite}
+@keyframes od-dot-pulse{0%,100%{transform:scale(1);box-shadow:0 0 8px color-mix(in srgb,var(--accent) 60%,transparent)}50%{transform:scale(1.45);box-shadow:0 0 18px color-mix(in srgb,var(--od-cyan) 80%,transparent)}}
+.streaming-cursor{animation:blink .7s ease-in-out infinite,od-cursor-glow 1.4s ease-in-out infinite}
+@keyframes od-cursor-glow{0%,100%{box-shadow:0 0 10px color-mix(in srgb,var(--accent) 70%,transparent)}50%{box-shadow:0 0 26px color-mix(in srgb,var(--od-cyan) 90%,transparent)}}
+/* Ferramentas rodando: barra de energia varrendo */
+.tool-card.running::after{opacity:1;background:linear-gradient(100deg,transparent 25%,color-mix(in srgb,var(--od-cyan) 16%,transparent) 50%,transparent 75%);background-size:220% 100%;animation:od-shimmer 1.6s linear infinite}
+.tool-pill{animation:od-pop .45s var(--od-ease) both}
+/* Botões: brilho magnético (JS) + sheen */
+.icon-btn.send{position:relative;overflow:hidden}
+.icon-btn.send::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);transform:translateX(-130%);transition:transform .55s var(--od-ease)}
+.icon-btn.send:hover::after{transform:translateX(130%)}
+.stop-btn{animation:od-pulse-ring 1.3s ease-out infinite,od-stop-shake 2.6s ease-in-out infinite}
+@keyframes od-stop-shake{0%,92%,100%{transform:none}94%{transform:translateX(-1px)}96%{transform:translateX(1px)}98%{transform:translateX(-1px)}}
+/* Painéis/modais/toast: entrada com profundidade */
+#tool-panel{animation:od-panel-in .5s var(--od-ease) both}
+@keyframes od-panel-in{from{opacity:0;transform:translateX(34px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+#theme-popup{animation:od-modal-in .45s var(--od-ease) both}
+@keyframes od-modal-in{from{opacity:0;transform:translateY(22px) scale(.96);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+#toast{animation:od-pop .4s var(--od-ease) both}
+.theme-swatch{animation:od-pop .55s var(--od-ease) both}
+.theme-swatch:nth-child(2){animation-delay:.04s}.theme-swatch:nth-child(3){animation-delay:.08s}.theme-swatch:nth-child(4){animation-delay:.12s}.theme-swatch:nth-child(5){animation-delay:.16s}.theme-swatch:nth-child(6){animation-delay:.2s}
+.note-card:nth-child(2){animation-delay:.05s}.note-card:nth-child(3){animation-delay:.1s}.note-card:nth-child(4){animation-delay:.15s}
+.file-chip{animation:od-pop .4s var(--od-ease) both,od-chip-float 3.4s ease-in-out infinite}
+@keyframes od-chip-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.spinner{animation:spin .8s linear infinite,od-dot-pulse 1.6s ease-in-out infinite}
+@media(max-width:768px){body::before{filter:blur(22px)}#sidebar::before{display:none}.empty-state h2{animation:od-shimmer 6s linear infinite}}
+@media(prefers-reduced-motion:reduce){body::before,body::after,.empty-state::before,.empty-state h2,#new-chat-btn::after,#sidebar::before{animation:none!important}}
+
+/* =============================================================================
+   ODYSSEUS V2.1 — linguagem de interface de assistente moderno e limpo:
+   superfícies suaves, balões bem desenhados, cards elegantes, respiro
+   generoso, tipografia limpa com títulos serifados. Cores, animações e
+   efeitos de fundo da v2 preservados. Identidade própria, sem copiar marca.
+   ============================================================================= */
+body{font-size:15px;line-height:1.65}
+.empty-state h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.02em}
+.empty-state p{font-size:16.5px}
+.message-bubble{font-size:15.5px;line-height:1.85;padding:20px 24px;border-radius:24px}
+.message-wrapper.assistant .message-bubble{background:color-mix(in srgb,var(--bg-secondary) 46%,transparent);border:1px solid color-mix(in srgb,var(--border) 46%,transparent);border-top-left-radius:24px;box-shadow:none;backdrop-filter:blur(10px)}
+.message-wrapper.user .message-bubble{border-radius:24px;border-top-right-radius:24px;padding:14px 20px}
+.message-bubble h1,.message-bubble h2,.message-bubble h3{font-family:Georgia,"Times New Roman",serif;font-weight:560;letter-spacing:-.01em}
+.message-bubble pre{border-radius:18px;padding:18px 20px}
+.message-bubble blockquote{border-radius:0 18px 18px 0;padding:12px 18px}
+.chip{min-height:118px;padding:22px;border-radius:22px;font-weight:560;line-height:1.55}
+.tool-card{border-radius:22px}.tool-header{padding:16px 20px}.tool-body{padding:4px 20px 18px}
+#input-row{border-radius:30px;padding:12px 12px 12px 20px}
+#message-input{font-size:15.5px}
+.icon-btn.send{border-radius:50%;width:46px;height:46px}
+#new-chat-btn{border-radius:999px;padding:13px 18px}
+.history-session{border-radius:14px;padding:12px 14px 12px 18px}
+#history-search{border-radius:999px}
+.icon-btn{border-radius:50%}
+#header-title .app-icon{border-radius:50%}
+.theme-card,.note-card{border-radius:22px!important}
+#theme-popup{border-radius:28px}
+.notes-pane{border-radius:26px}
+.file-attachment-info,.user-doc-card,.combined-analysis-card,.retrieval-doc{border-radius:20px;padding:16px 18px}
+.feedback-btn,.tool-pill{padding:6px 13px}
+#sidebar-header{padding:20px 18px 14px}
+#chat-container{padding-top:44px}
+@media(max-width:768px){.message-bubble{padding:16px 18px;font-size:15px}.chip{min-height:92px;padding:16px}}
+
+/* ODYSSEUS V2.2 — tipografia do portfólio: Oswald light/regular em títulos,
+   header e botões; Inter leve no texto. */
+body{font-family:Inter,ui-sans-system,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:350}
+.empty-state h2,.message-bubble h1,.message-bubble h2,.message-bubble h3,#header-title,.tool-name,.notes-pane h2,.notes-pane h3{font-family:Oswald,Inter,sans-serif;font-weight:400;letter-spacing:.01em}
+.empty-state h2{font-weight:300;letter-spacing:.005em}
+button,#new-chat-btn,.chip,.theme-tab,.bg-effect-btn,.history-session,.tool-pill,.feedback-btn{font-family:Oswald,Inter,sans-serif;font-weight:400;letter-spacing:.02em}
+.chip{font-weight:300;font-size:15px}
+.message-bubble,.empty-state p,input,textarea,select{font-family:Inter,ui-sans-system,sans-serif;font-weight:350}
