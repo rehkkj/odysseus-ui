@@ -2365,3 +2365,18 @@ canvas[id^="bg-"]{opacity:.55}
   .activity-trail.running .forge-shadow,.activity-trail.running .forge-sparks path{animation:none!important}
   .activity-trail.running .forge-hammer{transform:rotate(-24deg)}
 }
+
+/* Merge seção 7: indicadores limpos do polling, sem estilo inline nem neon. */
+.tool-waiting-indicator,.auto-continue-indicator{
+  margin-top:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;
+  background:var(--bg-secondary);color:var(--text-secondary);font-size:12.5px;line-height:1.5}
+.retry-banner{
+  margin-top:10px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--danger) 55%,var(--border));
+  border-radius:8px;background:var(--bg-secondary);color:var(--text-secondary);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.retry-btn{
+  margin-left:auto;padding:6px 12px;border-radius:6px;border:1px solid var(--border);
+  background:transparent;color:var(--text-primary);cursor:pointer;font:inherit}
+.retry-btn:hover{background:var(--bg-elevated)}
+.retry-btn:disabled{opacity:.55;cursor:default}
+@media(max-width:768px){.retry-btn{min-height:40px;margin-left:0}}

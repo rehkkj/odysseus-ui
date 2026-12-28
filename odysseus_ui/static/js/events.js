@@ -76,5 +76,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 9. INICIALIZAÇÃO
   // ===========================================================================
   await fetchUserInfo();
+  resumePendingJob();
   await fetchHistory();
 });

@@ -9,74 +9,72 @@
 // 1.5s — cada requisição é curta o bastante para nunca esbarrar no timeout
 // de sessão, não importa quanto tempo a tool leve no backend.
 //
-// TYPEWRITER: como o poll traz os deltas em rajadas (a cada 1.5s), escrever
-// direto no innerHTML fazia o texto "pular" (HELL -> WOR -> LD) em vez de
-// fluir como um streaming de verdade. Agora os text_delta caem numa fila e
-// um timer separado consome essa fila em ritmo constante, então a exibição
-// fica desacoplada da chegada dos dados.
+// TYPEWRITER ADAPTATIVO (flow): os text_delta caem numa fila consumida por
+// timer; a velocidade é proporcional ao tamanho da fila, então a tela nunca
+// fica muito atrás do backend. Ao terminar, finish() conclui o restante em
+// até TYPEWRITER_FINISH_MS. Aba oculta despeja direto e, ao voltar, acorda
+// o poll. O job ativo fica no localStorage para retomada após recarregar.
 // ===========================================================================
 
 const POLL_INTERVAL_MS = 1500;
 
-// Ritmo do "efeito streaming" na tela — ajuste livremente.
-const TYPEWRITER_CHARS_PER_TICK = 2;   // caracteres por frame
-const TYPEWRITER_TICK_MS        = 18;  // intervalo entre frames (~111 chars/s)
+// Ritmo do efeito flow na tela
+const TYPEWRITER_TICK_MS    = 16;
+const TYPEWRITER_MIN_CHARS  = 2;
+const TYPEWRITER_MAX_LAG_MS = 1200;
+const TYPEWRITER_FINISH_MS  = 600;
+const PENDING_JOB_KEY = 'pendingJob';
 
 let activePollTimer = null;
 let activeJobId = null;
 let pollCancelled = false;
-let activeTypewriter = null; // referência ao typewriter da mensagem em andamento, p/ stopPolling conseguir pará-lo
+let activeTypewriter = null;
+let wakePoll = null;
 
 /**
- * Cria um "digitador": recebe chunks de texto via push() em qualquer ritmo
- * (inclusive rajadas grandes vindas do poll) e os repassa para renderFn()
- * em pedacinhos pequenos e regulares, simulando streaming contínuo.
+ * Typewriter adaptativo do flow: velocidade proporcional à fila durante o
+ * stream, conclusão rápida após finish() e despejo imediato com aba oculta.
  */
 function createTypewriter(renderFn) {
   let queue = '';
   let timer = null;
-
-  function drain() {
-    if (!queue) {
-      clearInterval(timer);
-      timer = null;
-      return;
+  let finishDeadline = null;
+  function stopTimer() { clearInterval(timer); timer = null; }
+  function charsThisTick() {
+    if (finishDeadline !== null) {
+      const ticksLeft = Math.max(1, Math.floor((finishDeadline - performance.now()) / TYPEWRITER_TICK_MS));
+      return Math.max(TYPEWRITER_MIN_CHARS, Math.ceil(queue.length / ticksLeft));
     }
-    const take = queue.slice(0, TYPEWRITER_CHARS_PER_TICK);
-    queue = queue.slice(TYPEWRITER_CHARS_PER_TICK);
+    const lagTicks = Math.max(1, Math.round(TYPEWRITER_MAX_LAG_MS / TYPEWRITER_TICK_MS));
+    return Math.max(TYPEWRITER_MIN_CHARS, Math.ceil(queue.length / lagTicks));
+  }
+  function flushImmediate() {
+    if (queue) { const all = queue; queue = ''; renderFn(all); }
+    stopTimer();
+  }
+  function drain() {
+    if (document.hidden) { flushImmediate(); return; }
+    if (!queue) { stopTimer(); return; }
+    const take = queue.slice(0, charsThisTick());
+    queue = queue.slice(take.length);
     renderFn(take);
   }
-
   return {
     push(chunk) {
       if (!chunk) return;
       queue += chunk;
+      if (document.hidden) { flushImmediate(); return; }
       if (!timer) timer = setInterval(drain, TYPEWRITER_TICK_MS);
     },
-    // Esvazia tudo de uma vez (usado em erro/abort, pra não deixar texto
-    // preso no buffer quando a UI precisa refletir o estado final agora).
-    flushImmediate() {
-      if (queue) {
-        renderFn(queue);
-        queue = '';
-      }
-      clearInterval(timer);
-      timer = null;
+    finish() {
+      if (finishDeadline === null) finishDeadline = performance.now() + TYPEWRITER_FINISH_MS;
+      if (document.hidden) flushImmediate();
+      else if (queue && !timer) timer = setInterval(drain, TYPEWRITER_TICK_MS);
     },
-    // Para de digitar SEM despejar o resto da fila na tela — usado quando o
-    // usuário clica em "parar": o texto ainda não exibido é descartado, em
-    // vez de continuar aparecendo depois do clique.
-    stop() {
-      queue = '';
-      clearInterval(timer);
-      timer = null;
-    },
-    hasPending() {
-      return queue.length > 0 || timer !== null;
-    },
-    pendingLength() {
-      return queue.length;
-    },
+    flushImmediate,
+    stop() { queue = ''; stopTimer(); },
+    hasPending() { return queue.length > 0 || timer !== null; },
+    pendingLength() { return queue.length; },
   };
 }
 
@@ -185,6 +183,11 @@ async function sendMessageRaw(messageContent, historyToSend) {
     scrollToBottom();
   });
   activeTypewriter = typewriter;
+  const onVisibilityChange = () => {
+    if (document.hidden) typewriter.flushImmediate();
+    else if (wakePoll) wakePoll();
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   const toolWidgetStack = [];
   const toolAiContents  = [];
@@ -204,6 +207,7 @@ async function sendMessageRaw(messageContent, historyToSend) {
 
   let jobId = null;
   let sawStreamEnd = false;
+  let keepPendingJob = false;
 
   try {
     // ── 1. Inicia o job (resposta rápida — sempre dentro da janela de sessão) ──
@@ -221,6 +225,7 @@ async function sendMessageRaw(messageContent, historyToSend) {
     thinkingStep = activity.addStep({ kind: 'thinking', title: 'Pensando' });
     jobId = job_id;
     activeJobId = jobId;
+    savePendingJob(jobId, state.sessionId);
     console.log('[sendMessageRaw] Job iniciado:', jobId);
 
     // ── 2. Loop de polling ──────────────────────────────────────────────────
@@ -229,7 +234,7 @@ async function sendMessageRaw(messageContent, historyToSend) {
 
     while (!pollCancelled) {
       pollCount++;
-      await sleep(POLL_INTERVAL_MS);
+      await sleepPoll(POLL_INTERVAL_MS);
       if (pollCancelled) break;
 
       const pollResp = await fetch(`${API}/chat/poll?job_id=${encodeURIComponent(jobId)}&since=${since}`, {
@@ -289,7 +294,7 @@ async function sendMessageRaw(messageContent, historyToSend) {
           toolWidgetStack.push({ name: event.name, widget, indicator, activityStep, done: false });
           toolCount++;
           updatePanelBadge(toolCount);
-          // Painel lateral não abre sozinho: o passo a passo fica na setinha da conversa.
+          openToolPanel(); // comportamento da seção 7 dele; setinha também acompanha
         }
         else if (event.type === 'tool_args') {
           const entry = [...toolWidgetStack].reverse().find(e =>
@@ -367,7 +372,7 @@ async function sendMessageRaw(messageContent, historyToSend) {
           const elapsedLabel = mins > 0 ? `${mins}m${secs}s` : `${secs}s`;
           cursorEl.remove();
           assistantBubble.innerHTML = renderMarkdown(streamText) +
-            `<div class="tool-waiting-indicator" style="opacity:.6;font-size:12px;margin-top:6px;">⏳ Aguardando "${event.name}" finalizar (${elapsedLabel})…</div>`;
+            `<div class="tool-waiting-indicator">Aguardando "${escapeHtml(event.name || '')}" finalizar (${elapsedLabel})…</div>`;
           assistantBubble.appendChild(cursorEl);
           scrollToBottom();
         }
@@ -382,7 +387,7 @@ async function sendMessageRaw(messageContent, historyToSend) {
           // vez de deixar a bolha vazia/parada por vários segundos.
           cursorEl.remove();
           assistantBubble.innerHTML = renderMarkdown(streamText) +
-            `<div class="auto-continue-indicator" style="opacity:.6;font-size:12px;margin-top:6px;">⏳ Continuando processamento (tentativa ${event.attempt})…</div>`;
+            `<div class="auto-continue-indicator">Continuando processamento (tentativa ${escapeHtml(String(event.attempt ?? ''))})…</div>`;
           assistantBubble.appendChild(cursorEl);
           scrollToBottom();
         }
@@ -397,13 +402,15 @@ async function sendMessageRaw(messageContent, historyToSend) {
               typewriter.push(event.full_content.slice(alreadyAccountedFor));
             }
           }
+          typewriter.finish();
         }
         else if (event.type === 'error') {
           activityFailed = true;
           activity.addStep({ kind: 'error', title: 'Erro', detail: event.message || 'desconhecido' }).fail(event.message || 'desconhecido');
-          typewriter.push(`\n\n❌ **Erro:** ${event.message || 'desconhecido'}`);
+          typewriter.push(`\n\n**Erro:** ${event.message || 'desconhecido'}`);
+          typewriter.finish();
         }
-        else if (event.type === 'stream_end') { sawStreamEnd = true; }
+        else if (event.type === 'stream_end') { sawStreamEnd = true; typewriter.finish(); }
       }
 
       if (done || sawStreamEnd) {
@@ -435,6 +442,7 @@ async function sendMessageRaw(messageContent, historyToSend) {
       activityFailed = true;
       activity.fail('A conexão caiu');
       state.lastFailedRetry = { messageContent, historyToSend };
+      keepPendingJob = true;
       console.warn('[sendMessageRaw] Falha durante polling — oferecendo retry manual.');
     }
   }
@@ -443,13 +451,17 @@ async function sendMessageRaw(messageContent, historyToSend) {
   // texto "definitivo" (renderAssistantContent) aparece de repente por
   // cima do que ainda estava sendo digitado, recriando o mesmo salto que
   // essa mudança existe pra evitar.
+  typewriter.finish();
   while (typewriter.hasPending()) {
     await sleep(TYPEWRITER_TICK_MS);
   }
+  document.removeEventListener('visibilitychange', onVisibilityChange);
 
   // ── Finaliza ───────────────────────────────────────────────────────────────
   activeAbortController = null;
   activeJobId = null;
+  wakePoll = null;
+  if (!keepPendingJob) clearPendingJob();
   if (activeTypewriter === typewriter) activeTypewriter = null;
   setStreamingUI(false);
   cursorEl.remove();
@@ -502,6 +514,49 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+function sleepPoll(ms) {
+  return new Promise(resolve => {
+    const t = setTimeout(() => { wakePoll = null; resolve(); }, ms);
+    wakePoll = () => { clearTimeout(t); wakePoll = null; resolve(); };
+  });
+}
+
+function savePendingJob(jobId, sessionId) {
+  try { localStorage.setItem(PENDING_JOB_KEY, JSON.stringify({ jobId, sessionId, startedAt: Date.now() })); } catch (_) {}
+}
+function clearPendingJob() {
+  try { localStorage.removeItem(PENDING_JOB_KEY); } catch (_) {}
+}
+function readPendingJob() {
+  try { const raw = localStorage.getItem(PENDING_JOB_KEY); return raw ? JSON.parse(raw) : null; }
+  catch (_) { return null; }
+}
+
+let resumePendingJobStarted = false;
+async function resumePendingJob() {
+  if (resumePendingJobStarted) return;
+  resumePendingJobStarted = true;
+  const pending = readPendingJob();
+  if (!pending?.jobId) return;
+  if (Date.now() - (pending.startedAt || 0) > 60 * 60 * 1000) { clearPendingJob(); return; }
+  try {
+    while (true) {
+      const resp = await fetch(`${API}/chat/poll?job_id=${encodeURIComponent(pending.jobId)}&since=0`);
+      if (resp.status === 404) break;
+      if (!resp.ok) throw new Error(`Poll HTTP ${resp.status}`);
+      const { done, events } = await resp.json();
+      if (done || (events || []).some(e => e.type === 'stream_end')) break;
+      await sleep(POLL_INTERVAL_MS);
+    }
+  } catch (err) {
+    console.warn('[resumePendingJob] Falha ao retomar job:', err);
+  } finally {
+    clearPendingJob();
+    try { await fetchHistory(); } catch (histErr) { console.error('[resumePendingJob] Falha no fetchHistory:', histErr); }
+  }
+}
+window.resumePendingJob = resumePendingJob;
+
 /**
  * Interrompe o polling em andamento (chamado pelo botão de "parar" da UI,
  * se existir, ligado a activeAbortController.abort() como antes).
@@ -510,10 +565,12 @@ function sleep(ms) {
  */
 function stopPolling() {
   pollCancelled = true;
+  if (wakePoll) wakePoll();
   if (activeAbortController) activeAbortController.abort();
   if (activeJobId) {
     fetch(`${API}/chat/cancel?job_id=${encodeURIComponent(activeJobId)}`, { method: 'POST' }).catch(() => {});
   }
+  clearPendingJob();
   // Sem isso, o typewriter continuava esvaziando sozinho a fila de texto
   // que já tinha chegado antes do stop — dando a impressão de que o
   // streaming não parou de verdade.
@@ -529,13 +586,9 @@ function stopPolling() {
 
 function renderRetryBanner() {
   return `
-    <div class="retry-banner" style="margin-top:10px;padding:10px 12px;border:1px solid var(--danger, #e5484d);border-radius:8px;display:flex;align-items:center;gap:10px;">
-      <span style="font-size:13px;color:var(--danger, #e5484d);">
-        ⚠️ A conexão caiu antes da resposta terminar.
-      </span>
-      <button class="retry-btn" style="margin-left:auto;padding:4px 12px;border-radius:6px;border:1px solid var(--danger, #e5484d);background:transparent;color:var(--danger, #e5484d);cursor:pointer;font-size:13px;">
-        Tentar novamente
-      </button>
+    <div class="retry-banner">
+      <span>A conexão caiu antes da resposta terminar.</span>
+      <button class="retry-btn" type="button">Tentar novamente</button>
     </div>`;
 }
 
