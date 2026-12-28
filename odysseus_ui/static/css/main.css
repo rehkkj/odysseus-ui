@@ -2380,3 +2380,108 @@ canvas[id^="bg-"]{opacity:1} /* idem: Fluxo/neon opcionais com força original *
 .retry-btn:hover{background:var(--bg-elevated)}
 .retry-btn:disabled{opacity:.55;cursor:default}
 @media(max-width:768px){.retry-btn{min-height:40px;margin-left:0}}
+
+/* =============================================================================
+   EFEITOS NEON — botões e textos (2026-12-28, pedido do Rennan)
+   Restaura o brilho neon que a interface tinha antes da rodada minimalista:
+   botões com gradiente e glow, títulos/textos de destaque brilhando, bordas
+   luminosas e hover acendendo. Tudo na cor do tema ativo (variáveis CSS),
+   então trocar o tema muda o brilho na hora. Opcional: liga/desliga em
+   Tema → Efeitos Neon (classe html.neon-ui, padrão ligado). Desligado,
+   volta o visual simples. Efeitos de fundo são separados (Animação de Fundo).
+   ============================================================================= */
+/* Interruptor na janela de temas */
+.neon-ui-toggle{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;
+  border:1px solid var(--border);border-radius:14px;background:var(--bg-elevated);
+  color:var(--text-primary);cursor:pointer;text-align:left;font:inherit}
+.neon-ui-toggle-text{flex:1;display:flex;flex-direction:column;gap:2px}
+.neon-ui-toggle-text strong{font-size:14px}
+.neon-ui-toggle-text small{font-size:12px;color:var(--text-muted)}
+.neon-ui-switch{flex:0 0 auto;width:46px;height:26px;border-radius:999px;position:relative;
+  background:var(--bg-secondary);border:1px solid var(--border);transition:background .2s,box-shadow .2s}
+.neon-ui-knob{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+  background:var(--text-muted);transition:left .2s,background .2s}
+.neon-ui-toggle[aria-checked="true"] .neon-ui-switch{
+  background:linear-gradient(120deg,var(--accent),var(--accent-hover));
+  box-shadow:0 0 16px color-mix(in srgb,var(--accent) 60%,transparent)}
+.neon-ui-toggle[aria-checked="true"] .neon-ui-knob{left:22px;background:#fff}
+.neon-ui-state{flex:0 0 auto;font-size:12px;font-weight:600;color:var(--text-secondary);min-width:58px;text-align:right}
+.neon-ui-toggle[aria-checked="true"] .neon-ui-state{color:var(--accent-hover);
+  text-shadow:0 0 12px color-mix(in srgb,var(--accent) 70%,transparent)}
+
+/* Botões principais e de destaque: gradiente + glow como antes */
+html.neon-ui #new-chat-btn,html.neon-ui .icon-btn.send,html.neon-ui .theme-tab.active,
+html.neon-ui .notes-new-btn,html.neon-ui .nf-btn-primary,
+html.neon-ui #notes-toggle-btn.active,html.neon-ui #memory-toggle-btn.active,
+html.neon-ui .mem-cat-pill.active,html.neon-ui .tool-panel-badge,html.neon-ui .user-avatar{
+  background:linear-gradient(120deg,var(--accent),color-mix(in srgb,var(--od-pink) 45%,var(--accent)) 55%,color-mix(in srgb,var(--od-cyan) 50%,var(--accent)));
+  border:1px solid color-mix(in srgb,var(--accent-hover) 55%,transparent);
+  box-shadow:0 12px 32px color-mix(in srgb,var(--accent) 38%,transparent),0 0 18px color-mix(in srgb,var(--accent) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.28);
+  text-shadow:0 0 10px color-mix(in srgb,var(--accent-hover) 65%,transparent)}
+html.neon-ui #new-chat-btn:hover,html.neon-ui .icon-btn.send:hover:not(:disabled),
+html.neon-ui .notes-new-btn:hover,html.neon-ui .nf-btn-primary:hover{
+  background:linear-gradient(120deg,var(--accent-hover),color-mix(in srgb,var(--od-pink) 45%,var(--accent-hover)) 55%,color-mix(in srgb,var(--od-cyan) 50%,var(--accent-hover)));
+  box-shadow:0 16px 42px color-mix(in srgb,var(--accent) 50%,transparent),0 0 26px color-mix(in srgb,var(--accent) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
+html.neon-ui .icon-btn.send{position:relative;overflow:hidden}
+html.neon-ui .icon-btn.send::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);
+  transform:translateX(-130%);transition:transform .55s ease}
+html.neon-ui .icon-btn.send:hover::after{transform:translateX(130%)}
+html.neon-ui .stop-btn{box-shadow:0 12px 32px color-mix(in srgb,var(--danger) 40%,transparent),0 0 18px color-mix(in srgb,var(--danger) 40%,transparent)}
+
+/* Botões comuns acendem no hover */
+html.neon-ui .icon-btn:hover{color:var(--accent-hover);background:color-mix(in srgb,var(--accent) 14%,var(--bg-elevated));
+  box-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+html.neon-ui .feedback-btn:hover,html.neon-ui .feedback-submit:hover,html.neon-ui .retry-btn:hover,
+html.neon-ui .tool-pill:hover{color:var(--accent-hover);border-color:color-mix(in srgb,var(--accent) 55%,transparent);
+  box-shadow:0 0 14px color-mix(in srgb,var(--accent) 35%,transparent)}
+html.neon-ui .bg-effect-btn.active{border-color:color-mix(in srgb,var(--accent) 65%,transparent);color:var(--accent-hover);
+  box-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent),inset 0 0 12px color-mix(in srgb,var(--accent) 18%,transparent)}
+html.neon-ui .theme-swatch.active{border-color:var(--accent);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 50%,transparent),0 0 22px color-mix(in srgb,var(--accent) 45%,transparent)}
+
+/* Títulos e textos de destaque brilhando */
+html.neon-ui .empty-state h2{
+  background:linear-gradient(100deg,var(--text-primary) 20%,color-mix(in srgb,var(--accent-hover) 82%,white) 48%,var(--od-cyan) 72%,var(--text-primary));
+  background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 8px 34px color-mix(in srgb,var(--accent) 40%,transparent));
+  animation:od-shimmer 7s linear infinite}
+html.neon-ui #header-title{color:var(--text-primary);
+  text-shadow:0 0 14px color-mix(in srgb,var(--accent) 55%,transparent)}
+html.neon-ui .message-bubble a{color:var(--accent-hover);
+  text-shadow:0 0 10px color-mix(in srgb,var(--accent) 55%,transparent)}
+html.neon-ui .message-bubble h1,html.neon-ui .message-bubble h2,html.neon-ui .message-bubble h3{
+  text-shadow:0 0 16px color-mix(in srgb,var(--accent) 30%,transparent)}
+html.neon-ui .chip::before{color:var(--od-cyan);
+  text-shadow:0 0 18px color-mix(in srgb,var(--od-cyan) 75%,transparent)}
+html.neon-ui .activity-toggle:hover{color:var(--accent-hover);
+  text-shadow:0 0 10px color-mix(in srgb,var(--accent) 50%,transparent)}
+
+/* Bordas/filetes luminosos */
+html.neon-ui #input-row{border-color:color-mix(in srgb,var(--accent) 35%,var(--border));
+  box-shadow:0 0 22px color-mix(in srgb,var(--accent) 16%,transparent)}
+html.neon-ui #input-row:focus-within{border-color:color-mix(in srgb,var(--accent) 75%,transparent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent),0 0 34px color-mix(in srgb,var(--accent) 40%,transparent)}
+html.neon-ui #history-search:focus{border-color:color-mix(in srgb,var(--accent) 70%,transparent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent),0 0 22px color-mix(in srgb,var(--accent) 30%,transparent)}
+html.neon-ui .history-session.active{
+  background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 24%,transparent),color-mix(in srgb,var(--bg-elevated) 78%,transparent));
+  border-color:color-mix(in srgb,var(--accent) 45%,transparent);
+  box-shadow:0 10px 28px rgba(0,0,0,.28),0 0 18px color-mix(in srgb,var(--accent) 25%,transparent)}
+html.neon-ui .history-session.active::before{background:linear-gradient(180deg,var(--od-cyan),var(--accent));
+  box-shadow:0 0 14px color-mix(in srgb,var(--accent) 75%,transparent)}
+html.neon-ui .chip:hover{border-color:color-mix(in srgb,var(--accent) 60%,transparent);
+  box-shadow:0 0 24px color-mix(in srgb,var(--accent) 35%,transparent),0 18px 44px rgba(0,0,0,.3)}
+html.neon-ui .tool-card.running{border-color:color-mix(in srgb,var(--accent) 55%,transparent);
+  box-shadow:0 0 24px color-mix(in srgb,var(--accent) 30%,transparent)}
+html.neon-ui #header-title .app-icon{
+  background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,var(--od-cyan) 14%,transparent));
+  border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
+  box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 30%,transparent),0 0 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+html.neon-ui .message-role-label::before{background:linear-gradient(135deg,var(--od-cyan),var(--accent));
+  box-shadow:0 0 14px color-mix(in srgb,var(--accent) 80%,transparent)}
+html.neon-ui .streaming-cursor{background:linear-gradient(180deg,var(--od-cyan),var(--accent));
+  box-shadow:0 0 16px color-mix(in srgb,var(--accent) 85%,transparent)}
+html.neon-ui .spinner,html.neon-ui .spinner-xs{border-top-color:var(--od-cyan);
+  box-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent)}
+@media(prefers-reduced-motion:reduce){html.neon-ui .empty-state h2{animation:none}}

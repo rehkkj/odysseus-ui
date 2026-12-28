@@ -605,3 +605,32 @@ function initThemeUI() {
     }
   });
 })();
+
+
+/* ── Efeitos neon nos botões e textos (opcional, padrão ligado) ──────────
+   Interruptor na janela de temas. A classe html.neon-ui liga a camada
+   neon do main.css; as cores derivam do tema ativo via variáveis CSS,
+   então trocar o tema muda o brilho na hora. */
+(function () {
+  var KEY = 'copilot-neon-ui';
+  function isOn() {
+    try { return localStorage.getItem(KEY) !== '0'; } catch (e) { return true; }
+  }
+  function apply(on) {
+    document.documentElement.classList.toggle('neon-ui', on);
+    var btn = document.getElementById('neon-ui-toggle');
+    var state = document.getElementById('neon-ui-state');
+    if (btn) btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    if (state) state.textContent = on ? 'Ligado' : 'Desligado';
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    apply(isOn());
+    var btn = document.getElementById('neon-ui-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var on = !isOn();
+      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+      apply(on);
+    });
+  });
+})();

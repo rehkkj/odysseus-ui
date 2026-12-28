@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Oswald:wght@300;400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/odysseus/static/css/main.css?v=25" />
+  <link rel="stylesheet" href="/odysseus/static/css/main.css?v=26" />
   <link rel="stylesheet" href="/odysseus/static/css/memory.css?v=2" />
   <link rel="stylesheet" href="/odysseus/static/css/bg-effects.css?v=6" />
   <link rel="stylesheet" href="/odysseus/static/css/doc-panel.css?v=4" />
@@ -50,6 +50,7 @@
         s.setProperty('--user-bubble-border',   '#c8a8e8');
       }
     } catch(e){}
+    try { if (localStorage.getItem('copilot-neon-ui') !== '0') document.documentElement.classList.add('neon-ui'); } catch(e){ document.documentElement.classList.add('neon-ui'); }
   })();
   </script>
 </head>
@@ -284,6 +285,20 @@
         <h2>Your Themes</h2>
         <div class="theme-grid" id="themeUserGrid"></div>
       </div>
+      <!-- ─── Efeitos neon (botões e textos) ─────────────────────────────
+           Liga/desliga o brilho neon da interface. Padrão: ligado.
+           Estado salvo em localStorage 'copilot-neon-ui'. -->
+      <div class="theme-card" style="margin-top:8px">
+        <h2>Efeitos Neon</h2>
+        <button type="button" id="neon-ui-toggle" class="neon-ui-toggle" role="switch" aria-checked="true">
+          <span class="neon-ui-toggle-text">
+            <strong>Neon nos botões e textos</strong>
+            <small>Brilho nos botões, títulos e bordas, na cor do tema</small>
+          </span>
+          <span class="neon-ui-switch" aria-hidden="true"><span class="neon-ui-knob"></span></span>
+          <span class="neon-ui-state" id="neon-ui-state">Ligado</span>
+        </button>
+      </div>
       <!-- ─── Animação de fundo ───────────────────────────────────────────────
            Cada botão chama BgEffects.start(name) definido em bg-effects.js.
            O estado inicial é sincronizado pelo inline script no rodapé.
@@ -373,7 +388,7 @@
 
   <script src="/odysseus/static/js/notes.js?v=2"></script>
   <script src="/odysseus/static/js/memory.js?v=2"></script>
-  <script src="/odysseus/static/js/theme.js?v=7"></script>
+  <script src="/odysseus/static/js/theme.js?v=8"></script>
   <!-- bg-effects carrega ANTES para que BgEffects já exista quando o app inicializar -->
   <script src="/odysseus/static/js/bg-effects.js?v=12"></script>
   <script src="/odysseus/static/js/config.js?v=1"></script>
