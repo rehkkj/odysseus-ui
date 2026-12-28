@@ -2475,13 +2475,11 @@ html.neon-ui #sidebar-header{border-bottom:0;background:transparent}
 html.neon-ui #new-chat-btn{position:relative;overflow:hidden;justify-content:center;
   border:1px solid color-mix(in srgb,var(--accent-hover) 55%,transparent);border-radius:14px;
   background:linear-gradient(120deg,var(--accent),color-mix(in srgb,var(--od-pink) 58%,var(--accent)) 55%,color-mix(in srgb,var(--od-cyan) 55%,var(--accent)));
-  background-size:200% 100%;box-shadow:0 12px 32px color-mix(in srgb,var(--accent) 34%,transparent),inset 0 1px 0 rgba(255,255,255,.28);
-  animation:od-shimmer 4.5s linear infinite}
-html.neon-ui #new-chat-btn:hover{background-position:100% 50%;transform:translateY(-1px);
+  box-shadow:0 12px 32px color-mix(in srgb,var(--accent) 34%,transparent),inset 0 1px 0 rgba(255,255,255,.28);
+  animation:none}
+html.neon-ui #new-chat-btn:hover{transform:translateY(-1px);
   box-shadow:0 16px 40px color-mix(in srgb,var(--accent) 44%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
-html.neon-ui #new-chat-btn::after{content:""!important;position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);
-  transform:translateX(-120%);animation:od-sheen 3.8s ease-in-out infinite!important}
+html.neon-ui #new-chat-btn::after{content:none!important;animation:none!important}
 html.neon-ui #new-chat-btn svg{transition:transform .3s var(--od-ease)}
 html.neon-ui #new-chat-btn:hover svg{transform:rotate(90deg)}
 html.neon-ui #history-search{border-radius:12px;background:color-mix(in srgb,var(--bg-elevated) 72%,transparent);border:1px solid var(--od-line);
