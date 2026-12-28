@@ -500,7 +500,7 @@
   });
 
 
-  // ── Interações v2: luz do mouse, spotlight, tilt 3D e hover magnético ──
+  // ── Interações v2: luz do mouse, spotlight e tilt 3D ──
   (function _odInteractions() {
     if (_reduced() || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
     let raf = null;
@@ -522,20 +522,11 @@
             card.style.transform = 'perspective(760px) rotateX(' + ((0.5 - ry) * 7) + 'deg) rotateY(' + ((rx - 0.5) * 9) + 'deg) translateY(-5px)';
           }
         }
-        const mag = e.target.closest && e.target.closest('#new-chat-btn,.icon-btn.send');
-        if (mag) {
-          const r = mag.getBoundingClientRect();
-          const dx = (e.clientX - (r.left + r.width / 2)) * 0.16;
-          const dy = (e.clientY - (r.top + r.height / 2)) * 0.22;
-          mag.style.transform = 'translate(' + dx + 'px,' + (dy - 1) + 'px)';
-        }
       });
     }, { passive: true });
     document.addEventListener('pointerout', (e) => {
       const card = e.target.closest && e.target.closest('.chip');
       if (card && !card.contains(e.relatedTarget)) card.style.transform = '';
-      const mag = e.target.closest && e.target.closest('#new-chat-btn,.icon-btn.send');
-      if (mag && !mag.contains(e.relatedTarget)) mag.style.transform = '';
     }, { passive: true });
     document.addEventListener('pointerleave', () => { _mouse.active = false; });
   })();
