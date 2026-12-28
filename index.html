@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Oswald:wght@300;400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="odysseus_ui/static/css/main.css?v=10" />
+  <link rel="stylesheet" href="odysseus_ui/static/css/main.css?v=11" />
   <link rel="stylesheet" href="odysseus_ui/static/css/memory.css?v=2" />
   <link rel="stylesheet" href="odysseus_ui/static/css/bg-effects.css?v=3" />
   <link rel="stylesheet" href="odysseus_ui/static/css/doc-panel.css?v=3" />
@@ -55,7 +55,6 @@
 </head>
 
 <body>
-  <div id="pages-backend-note" role="note" style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:10001;max-width:min(92vw,680px);padding:9px 14px;border-radius:999px;background:rgba(13,16,32,.88);border:1px solid rgba(124,92,255,.5);color:#dfe4ff;font:12px/1.45 Inter,system-ui,sans-serif;text-align:center;backdrop-filter:blur(14px)">Prévia estática no GitHub Pages — chat, streaming e ferramentas dependem do backend FastAPI local.</div>
 
   <!-- SIDEBAR -->
   <aside id="sidebar">
@@ -85,18 +84,16 @@
         </svg>
       </button>
       <div id="header-title">
-        <span class="app-icon">
-          <svg width="24" height="24" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <defs><linearGradient id="odMark" x1="0" y1="1" x2="1" y2="0">
-              <stop offset="0" stop-color="#7c5cff"/><stop offset=".55" stop-color="#e05cff"/><stop offset="1" stop-color="#39d5e8"/>
-            </linearGradient></defs>
-            <ellipse cx="32" cy="32" rx="24" ry="10.5" fill="none" stroke="url(#odMark)" stroke-width="4" transform="rotate(-24 32 32)"/>
-            <circle cx="32" cy="32" r="12" fill="none" stroke="url(#odMark)" stroke-width="4"/>
-            <circle cx="32" cy="32" r="5.2" fill="url(#odMark)"/>
-            <circle cx="52" cy="17" r="3.6" fill="#39d5e8"/>
+        <span class="app-icon cassi-logo" role="img" aria-label="CASSI">
+          <svg width="132" height="40" viewBox="0 0 150 46" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs><clipPath id="cassiSun"><circle cx="136" cy="11" r="9.5"/></clipPath></defs>
+            <text x="0" y="38" font-family="Inter, Arial, sans-serif" font-size="36" font-weight="800" letter-spacing="1.5" fill="#2f7fd0">CASSI</text>
+            <circle cx="136" cy="11" r="9.5" fill="#ffc400"/>
+            <g clip-path="url(#cassiSun)" stroke="#ffffff" stroke-width="2.4">
+              <line x1="128" y1="22" x2="142" y2="8"/><line x1="133" y1="24" x2="147" y2="10"/><line x1="123" y1="20" x2="137" y2="6"/>
+            </g>
           </svg>
         </span>
-        <span> Multi-Modal — Copiloto de Riscos</span>
       </div>
       <button id="doc-toggle-btn" class="icon-btn" title="Documentos — abrir painel de documentos editáveis">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -352,9 +349,9 @@
 
   <script src="odysseus_ui/static/js/notes.js?v=1"></script>
   <script src="odysseus_ui/static/js/memory.js?v=1"></script>
-  <script src="odysseus_ui/static/js/theme.js?v=2"></script>
+  <script src="odysseus_ui/static/js/theme.js?v=3"></script>
   <!-- bg-effects carrega ANTES para que BgEffects já exista quando o app inicializar -->
-  <script src="odysseus_ui/static/js/bg-effects.js?v=4"></script>
+  <script src="odysseus_ui/static/js/bg-effects.js?v=5"></script>
   <script src="odysseus_ui/static/js/config.js?v=1"></script>
   <script src="odysseus_ui/static/js/state.js?v=3"></script>
   <script src="odysseus_ui/static/js/utils.js?v=1"></script>

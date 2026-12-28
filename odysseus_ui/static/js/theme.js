@@ -107,6 +107,18 @@ const THEMES = {
     textMuted: '#6c4675', accent: '#f5a0c0', accentHover: '#f8c0d8',
     userBubbleBg: '#2a1020', userBubbleBorder: '#5a2045'
   },
+  'cassi-dark': {
+    bgPrimary: '#06182e', bgSecondary: '#0a2342', bgElevated: '#10345e',
+    border: '#1d4e82', textPrimary: '#eef6ff', textSecondary: '#b9d4f2',
+    textMuted: '#6f93b8', accent: '#2f7fd0', accentHover: '#ffc400',
+    userBubbleBg: '#0d2c52', userBubbleBorder: '#2f7fd0'
+  },
+  'cassi-light': {
+    bgPrimary: '#eef5fc', bgSecondary: '#ffffff', bgElevated: '#dcebf8',
+    border: '#b9d4ee', textPrimary: '#0a2c52', textSecondary: '#33597f',
+    textMuted: '#7b9cbd', accent: '#005ca9', accentHover: '#e6a800',
+    userBubbleBg: '#d6e9fa', userBubbleBorder: '#8fbfec'
+  },
   cute: {
     bgPrimary: '#fff0f5', bgSecondary: '#fff8fa', bgElevated: '#ffe0eb',
     border: '#f0c0d0', textPrimary: '#d4608a', textSecondary: '#b0507a',

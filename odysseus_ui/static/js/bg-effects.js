@@ -8,7 +8,7 @@
  *   BgEffects.stop()       — para o efeito atual
  *   BgEffects.current      — nome do efeito ativo
  *
- * Persiste a escolha em localStorage('copilot-bg-effect').
+ * Persiste a escolha em localStorage('copilot-bg-effect-v2').
  * Auto-inicia na carga da página com o valor salvo (padrão: 'none').
  *
  * Analogia Python: cada animation é um gerador infinito rodando em background.
@@ -44,7 +44,7 @@
     canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText =
       'position:fixed;top:0;left:0;width:100%;height:100%;' +
-      'pointer-events:none;z-index:-1;';
+      'pointer-events:none;z-index:0;';
     document.body.prepend(canvas);
     return canvas;
   }
@@ -436,7 +436,7 @@
   // API PÚBLICA
   // ──────────────────────────────────────────────────────────────────────────
 
-  const LS_KEY     = 'copilot-bg-effect';
+  const LS_KEY     = 'copilot-bg-effect-v2';
   const CANVAS_IDS = ['bg-constellations', 'bg-rain', 'bg-perlin', 'bg-sparkles'];
 
   const _initFns = {
