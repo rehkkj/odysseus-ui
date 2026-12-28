@@ -9,4 +9,4 @@ Para recuperar o ZIP:
 base64 -d odysseus_ui_redesign.zip.b64 > odysseus_ui_redesign.zip
 ```
 
-SHA-256 do ZIP: e12c308c4ac843c92698eb6f41d3ea2827115b0033a690f4e2cea471a6dc117a
+SHA-256 do ZIP: 4c777177cd8f761f38a6225565f32da0cd0161bb235a715261d2ea3c213eace9

@@ -446,7 +446,7 @@ function createActivityTrail(trackEl) {
   root.className = 'activity-trail running';
   root.innerHTML = `
     <button class="activity-toggle" type="button" aria-expanded="false">
-      <span class="activity-dot" aria-hidden="true"></span>
+      <span class="activity-dot agent-forge" aria-hidden="true"><svg viewBox="0 0 44 32" focusable="false"><ellipse class="forge-shadow" cx="17" cy="28.5" rx="12" ry="2"/><path class="forge-anvil" d="M4 21h20l-3.2 3.2H15v3.3H9v-3.3H6.2L4 21Zm20 0 7.5-2.2-3.7 4.4H24V21Z"/><circle class="forge-ball" cx="15" cy="16.5" r="4.6"/><g class="forge-hammer"><path class="forge-handle" d="M34 3 20.5 15.2"/><rect class="forge-head" x="15.2" y="10.6" width="11" height="6.4" rx="1.6" transform="rotate(42 20.7 13.8)"/></g><g class="forge-sparks"><path d="M9 12 5.5 9.5M12 10.5 10.5 6.5M19 11l2.8-3.6M21.5 15h4.6"/></g><path class="forge-check" d="m11.5 16.8 2.6 2.6 4.8-5.4"/></svg></span>
       <span class="activity-summary">Preparando…</span>
       <span class="activity-elapsed" aria-hidden="true"></span>
       <svg class="activity-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>

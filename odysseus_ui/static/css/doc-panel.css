@@ -341,3 +341,12 @@
 
 .doc-resizer{touch-action:none}
 #doc-panel.resizing{transition:none!important;animation:none!important}
+
+/* Header de documentos alinhado ao header principal (2026-12-28). */
+#doc-panel{background:var(--bg-secondary);box-shadow:none;animation:none}
+.doc-tabsbar{
+  height:var(--header-height);min-height:var(--header-height);flex:0 0 var(--header-height);
+  padding:0 10px;background:var(--bg-secondary);border-bottom:1px solid var(--border);
+  box-sizing:border-box;overflow:hidden}
+.doc-header,.doc-toolbar{background:var(--bg-secondary);backdrop-filter:none}
+.doc-page{box-shadow:none}
