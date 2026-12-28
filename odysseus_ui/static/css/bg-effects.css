@@ -80,3 +80,21 @@ canvas[id^="bg-"]{opacity:1}
 .bg-effect-icon{color:var(--text-secondary);text-shadow:none;transition:none}
 .bg-effect-btn:hover .bg-effect-icon{transform:none}
 canvas[id^="bg-"]{opacity:1} /* idem: Fluxo/neon opcionais com força original */
+
+/* Efeito ligado: neon aparece como antes — superfícies translúcidas
+   deixam o canvas atravessar sidebar, header, input e cards, sem
+   perder leitura. Desligado, volta o visual simples opaco. */
+body.bg-effect-on #sidebar,
+body.bg-effect-on #main-header,
+body.bg-effect-on #input-area{
+  background:color-mix(in srgb,var(--bg-secondary) 68%,transparent);
+  backdrop-filter:blur(14px) saturate(1.2)}
+body.bg-effect-on #input-row,
+body.bg-effect-on .chip,
+body.bg-effect-on .tool-card,
+body.bg-effect-on .note-card,
+body.bg-effect-on .theme-card{
+  background:color-mix(in srgb,var(--bg-secondary) 76%,transparent)!important;
+  backdrop-filter:blur(10px) saturate(1.15)}
+body.bg-effect-on .message-wrapper.user .message-bubble{
+  background:color-mix(in srgb,var(--user-bubble-bg) 82%,transparent)}

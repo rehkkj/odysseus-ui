@@ -694,6 +694,7 @@
         if (c) c.remove();
       });
       this.current = 'none';
+      document.body.classList.remove('bg-effect-on');
     },
 
     /**
@@ -705,7 +706,10 @@
       this.stop();
       this.current = name || 'none';
       if (persist) localStorage.setItem(LS_KEY, this.current);
-      if (_initFns[this.current]) _initFns[this.current]();
+      if (_initFns[this.current]) {
+        document.body.classList.add('bg-effect-on');
+        _initFns[this.current]();
+      }
       _syncBgButtons(this.current);
     },
 
@@ -740,7 +744,6 @@
   // ── Interações v2: luz do mouse, spotlight e tilt 3D suave ──
   (function _odInteractions() {
     if (_reduced() || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
-    let raf = null;
     document.addEventListener('pointermove', (e) => {
       if (!window.BgEffects || window.BgEffects.current === 'none') return;
       _mouse.tx = e.clientX; _mouse.ty = e.clientY; _mouse.active = true;
@@ -751,25 +754,34 @@
         card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
         card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
       }
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = null;
-        document.documentElement.style.setProperty('--od-mx', e.clientX + 'px');
-        document.documentElement.style.setProperty('--od-my', e.clientY + 'px');
-      });
+      // NÃO gravar --od-mx/--od-my no <html>: isso disparava o observador de
+      // tema a cada movimento do mouse e reiniciava o efeito sem parar
+      // (fundo trocando/piscando, canvas recriado, neon nunca assentava).
     }, { passive: true });
   })();
 
-  // Tema trocou (vars no <html> mudaram): reinicia o efeito ligado na hora,
-  // para a cor acompanhar o tema novo sem precisar trocar a animação.
+  // Tema trocou de verdade: reinicia o efeito ligado UMA vez, para a cor
+  // acompanhar o tema novo. Compara só as vars de cor do tema — qualquer
+  // outra mudança de style/class no <html> (mouse, etc.) é ignorada.
+  const _THEME_VARS = ['--accent', '--accent-hover', '--bg-primary', '--bg-secondary', '--text-secondary'];
+  const _themeSnapshot = () => {
+    const s = getComputedStyle(document.documentElement);
+    return _THEME_VARS.map(v => s.getPropertyValue(v).trim()).join('|');
+  };
+  let _lastThemeSnap = null;
   let _themeTimer = null;
   new MutationObserver(() => {
-    if (BgEffects.current === 'none') return;
+    if (BgEffects.current === 'none') { _lastThemeSnap = _themeSnapshot(); return; }
+    const snap = _themeSnapshot();
+    if (_lastThemeSnap === null) { _lastThemeSnap = snap; return; }
+    if (snap === _lastThemeSnap) return; // não foi troca de tema: não reinicia
+    _lastThemeSnap = snap;
     clearTimeout(_themeTimer);
     _themeTimer = setTimeout(() => {
       if (BgEffects.current !== 'none') BgEffects.start(BgEffects.current, false);
     }, 60);
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme', 'class'] });
+  _lastThemeSnap = _themeSnapshot();
 
   // Expõe a API globalmente (como window.BgEffects)
   window.BgEffects = BgEffects;
