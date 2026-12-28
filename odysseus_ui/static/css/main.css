@@ -2712,3 +2712,56 @@ html.neon-ui ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,color-m
   html.neon-ui .chip,html.neon-ui .chip::before,html.neon-ui .message-wrapper,
   html.neon-ui #input-row,html.neon-ui .tool-card.running{animation:none!important}
 }
+
+/* Header: estado ativo padronizado (2026-12-28).
+   Antes só notas/memórias marcavam .active com fundo sólido do accent —
+   no tema preto o accent é branco e o botão destoava. Agora todos os
+   botões do header usam o mesmo fundo tingido do tema, mesmo ícone e
+   mesmo brilho, com neon ligado ou desligado. */
+#main-header .icon-btn{transition:background .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+#main-header .icon-btn.active,
+body:has(> #sidebar:not(.collapsed)) #sidebar-toggle,
+body:has(#doc-panel.open) #doc-toggle-btn,
+body:has(#theme-popup:not(.hidden)) #theme-toggle-btn,
+body:has(> #tool-panel.open) #tool-panel-toggle{
+  color:var(--text-primary)!important;
+  background:color-mix(in srgb,var(--accent) 20%,var(--bg-elevated))!important;
+  border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text-primary) 8%,transparent)}
+#main-header .icon-btn.active:hover,
+body:has(> #sidebar:not(.collapsed)) #sidebar-toggle:hover,
+body:has(#doc-panel.open) #doc-toggle-btn:hover,
+body:has(#theme-popup:not(.hidden)) #theme-toggle-btn:hover,
+body:has(> #tool-panel.open) #tool-panel-toggle:hover{
+  background:color-mix(in srgb,var(--accent) 28%,var(--bg-elevated))!important}
+#main-header .icon-btn:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 75%,var(--text-primary));outline-offset:2px}
+html.neon-ui #main-header .icon-btn.active,
+html.neon-ui body:has(> #sidebar:not(.collapsed)) #sidebar-toggle,
+html.neon-ui body:has(#doc-panel.open) #doc-toggle-btn,
+html.neon-ui body:has(#theme-popup:not(.hidden)) #theme-toggle-btn,
+html.neon-ui body:has(> #tool-panel.open) #tool-panel-toggle{
+  color:var(--text-primary)!important;
+  background:linear-gradient(135deg,
+    color-mix(in srgb,var(--od-violet) 42%,var(--bg-elevated)),
+    color-mix(in srgb,var(--od-cyan) 26%,var(--bg-elevated)))!important;
+  border:1px solid color-mix(in srgb,var(--od-cyan) 55%,transparent);
+  box-shadow:0 8px 22px color-mix(in srgb,var(--od-violet) 30%,transparent),
+    0 0 16px color-mix(in srgb,var(--od-cyan) 28%,transparent),
+    inset 0 1px 0 color-mix(in srgb,var(--text-primary) 14%,transparent)}
+html.neon-ui #main-header .icon-btn.active svg,
+html.neon-ui body:has(> #sidebar:not(.collapsed)) #sidebar-toggle svg,
+html.neon-ui body:has(#doc-panel.open) #doc-toggle-btn svg,
+html.neon-ui body:has(#theme-popup:not(.hidden)) #theme-toggle-btn svg,
+html.neon-ui body:has(> #tool-panel.open) #tool-panel-toggle svg{
+  filter:drop-shadow(0 0 6px color-mix(in srgb,var(--od-cyan) 65%,transparent))}
+
+/* Abertura deslizando igual à do painel de comando (< >) nos painéis
+   laterais: documentos entra da direita como ferramentas; a barra
+   lateral já desliza pela transição de largura. Janelas arrastáveis
+   (notas, memórias, temas) ficam sem essa animação. */
+#doc-panel.open{animation:od-panel-in .42s var(--od-ease,cubic-bezier(.22,1,.36,1)) both}
+#doc-panel.resizing{animation:none!important}
+@media(prefers-reduced-motion:reduce){
+  #doc-panel.open{animation:none!important}
+  #main-header .icon-btn{transition:none}
+}
