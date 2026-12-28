@@ -491,21 +491,126 @@
       ctx.shadowBlur=0;ctx.globalAlpha=1;})();
   }
 
-  // Circuito: grade com pulsos viajando pelas linhas
+  // Circuito: trilhas de placa elegantes, pulsos de energia correndo por
+  // elas e nos acendendo ao passar. Movimento por delta-time, sem tremida.
   function _initCircuito(){
-    const c=_canvasSetup('bg-circuito'),ctx=c.ctx;let t=0;const G=72;
-    let pulses=Array.from({length:c.mobile?14:26},()=>({h:Math.random()<.5,l:Math.floor(Math.random()*24),p:Math.random(),v:.0015+Math.random()*.003,col:_pal[Math.floor(Math.random()*_pal.length)]}));
-    (function draw(){if(!c.alive())return;requestAnimationFrame(draw);t+=.016;ctx.clearRect(0,0,c.W,c.H);
-      ctx.strokeStyle=_getEffectColor();ctx.globalAlpha=.09;ctx.lineWidth=1;ctx.beginPath();
-      for(let x=0;x<=c.W;x+=G){ctx.moveTo(x,0);ctx.lineTo(x,c.H);}
-      for(let y=0;y<=c.H;y+=G){ctx.moveTo(0,y);ctx.lineTo(c.W,y);}
-      ctx.stroke();
-      for(const pu of pulses){pu.p+=pu.v;if(pu.p>1.1){pu.p=-.1;pu.h=Math.random()<.5;pu.l=Math.floor(Math.random()*24);}
-        const x=pu.h?pu.p*c.W:(pu.l*G)%c.W, y=pu.h?(pu.l*G)%c.H:pu.p*c.H;
-        const g=ctx.createRadialGradient(x,y,0,x,y,26);g.addColorStop(0,pu.col);g.addColorStop(1,'transparent');
-        ctx.fillStyle=g;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(x,y,26,0,7);ctx.fill();
-        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill();}
-      ctx.globalAlpha=1;})();
+    const c=_canvasSetup('bg-circuito'),ctx=c.ctx;
+    const COLORS=['#39d5e8','#9a7bff','#7cf2c0','#e05cff'];
+    let traces=[],pulses=[],lastW=0,lastH=0,last=performance.now(),rebuildAt=0;
+    const rand=(a,b)=>a+Math.random()*(b-a);
+    function build(){
+      lastW=c.W;lastH=c.H;traces=[];pulses=[];
+      const G=c.mobile?54:68;
+      const count=c.mobile?16:26;
+      for(let i=0;i<count;i++){
+        // trilha ortogonal com dobras de 45 graus, como numa placa de verdade
+        let x=Math.round(rand(0,c.W)/G)*G, y=Math.round(rand(0,c.H)/G)*G;
+        let dir=Math.floor(rand(0,4)); // 0 dir,1 baixo,2 esq,3 cima
+        const pts=[{x,y}],steps=3+Math.floor(rand(0,4));
+        for(let s2=0;s2<steps;s2++){
+          const len=G*(1+Math.floor(rand(0,4)));
+          const dx=[1,0,-1,0][dir],dy=[0,1,0,-1][dir];
+          x+=dx*len;y+=dy*len;
+          pts.push({x,y});
+          if(s2<steps-1){ // dobra diagonal curta de 45 graus
+            const turn=Math.random()<.5?1:-1;
+            const nd=(dir+turn+4)%4;
+            x+=([1,0,-1,0][dir]+[1,0,-1,0][nd])*G*.5;
+            y+=([0,1,0,-1][dir]+[0,1,0,-1][nd])*G*.5;
+            pts.push({x,y});
+            dir=nd;
+          }
+        }
+        // comprimentos acumulados para o pulso andar em velocidade constante
+        let total=0;const seg=[];
+        for(let s2=1;s2<pts.length;s2++){
+          const d=Math.hypot(pts[s2].x-pts[s2-1].x,pts[s2].y-pts[s2-1].y);
+          seg.push(d);total+=d;
+        }
+        if(total<80)continue;
+        traces.push({pts,seg,total,col:COLORS[i%COLORS.length],alpha:rand(.10,.20)});
+      }
+      const np=c.mobile?10:18;
+      for(let i=0;i<np;i++)spawnPulse(true);
+    }
+    function spawnPulse(anywhere){
+      if(!traces.length)return;
+      const tr=traces[Math.floor(Math.random()*traces.length)];
+      pulses.push({tr,d:anywhere?rand(0,tr.total):0,
+        v:rand(70,150),col:tr.col,life:0});
+    }
+    function pointAt(tr,d){
+      let acc=0;
+      for(let i=0;i<tr.seg.length;i++){
+        if(d<=acc+tr.seg[i]||i===tr.seg.length-1){
+          const f=tr.seg[i]?Math.min(1,Math.max(0,(d-acc)/tr.seg[i])):0;
+          const a=tr.pts[i],b=tr.pts[i+1];
+          return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f};
+        }
+        acc+=tr.seg[i];
+      }
+      return tr.pts[tr.pts.length-1];
+    }
+    build();
+    (function draw(now){
+      if(!c.alive())return;
+      requestAnimationFrame(draw);
+      const dt=Math.min(.05,((now||performance.now())-last)/1000);last=now||performance.now();
+      if(c.W!==lastW||c.H!==lastH){ // resize: reconstrói uma vez, sem tremer
+        if(!rebuildAt)rebuildAt=performance.now()+180;
+        if(performance.now()>=rebuildAt){rebuildAt=0;build();}
+      }
+      ctx.clearRect(0,0,c.W,c.H);
+      ctx.lineCap='round';ctx.lineJoin='round';
+      const t=performance.now()/1000;
+      // trilhas + pads (nos) nas pontas e dobras
+      for(const tr of traces){
+        ctx.strokeStyle=tr.col;ctx.globalAlpha=tr.alpha*(0.85+0.15*Math.sin(t*.6+tr.total));
+        ctx.lineWidth=1.1;ctx.beginPath();
+        tr.pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+        ctx.stroke();
+        for(const p of tr.pts){
+          ctx.globalAlpha=tr.alpha*1.5;ctx.fillStyle=tr.col;
+          ctx.beginPath();ctx.arc(p.x,p.y,2.1,0,7);ctx.fill();
+          ctx.globalAlpha=tr.alpha*.8;ctx.strokeStyle=tr.col;ctx.lineWidth=1;
+          ctx.beginPath();ctx.arc(p.x,p.y,4.4,0,7);ctx.stroke();
+        }
+      }
+      // pulsos: cabeca luminosa + rastro que apaga suave, nos acendem perto
+      ctx.globalCompositeOperation='lighter';
+      for(let i=pulses.length-1;i>=0;i--){
+        const pu=pulses[i];pu.d+=pu.v*dt;pu.life+=dt;
+        if(pu.d>pu.tr.total+60){pulses.splice(i,1);spawnPulse(false);continue;}
+        const fade=Math.min(1,pu.life*2.2)*Math.min(1,Math.max(0,(pu.tr.total+60-pu.d)/60));
+        const TRAIL=90,STEPS=14;
+        for(let s2=STEPS;s2>=0;s2--){
+          const d=pu.d-(s2/STEPS)*TRAIL;
+          if(d<0)continue;
+          const p=pointAt(pu.tr,Math.min(d,pu.tr.total));
+          const f=1-s2/STEPS;
+          ctx.globalAlpha=f*f*.55*fade;ctx.fillStyle=pu.col;
+          ctx.beginPath();ctx.arc(p.x,p.y,1+f*2.2,0,7);ctx.fill();
+        }
+        const head=pointAt(pu.tr,Math.min(pu.d,pu.tr.total));
+        const g=ctx.createRadialGradient(head.x,head.y,0,head.x,head.y,20);
+        g.addColorStop(0,pu.col);g.addColorStop(1,'transparent');
+        ctx.globalAlpha=.65*fade;ctx.fillStyle=g;
+        ctx.beginPath();ctx.arc(head.x,head.y,20,0,7);ctx.fill();
+        ctx.globalAlpha=.95*fade;ctx.fillStyle='#ffffff';
+        ctx.beginPath();ctx.arc(head.x,head.y,1.8,0,7);ctx.fill();
+        for(const p of pu.tr.pts){
+          const dist=Math.hypot(p.x-head.x,p.y-head.y);
+          if(dist<56){
+            const glow=(1-dist/56);
+            ctx.globalAlpha=glow*glow*.8*fade;ctx.fillStyle=pu.col;
+            ctx.shadowColor=pu.col;ctx.shadowBlur=14*glow;
+            ctx.beginPath();ctx.arc(p.x,p.y,2.6+2*glow,0,7);ctx.fill();
+            ctx.shadowBlur=0;
+          }
+        }
+      }
+      ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+    })(performance.now());
   }
 
   // Vagalumes: luzes quentes vagando e piscando
