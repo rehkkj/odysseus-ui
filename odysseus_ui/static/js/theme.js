@@ -172,6 +172,52 @@ function hasUserChosenTheme() {
 // APLICAR CORES
 // =============================================================================
 
+// Neon de uma familia so: deriva --od-cyan/--od-violet/--od-pink (nomes
+// legados) do matiz do accent do tema, variando tom/brilho da MESMA cor.
+// Nada de arco-iris. Tema sem cor (preto/branco) vira familia prata/cinza
+// luminosa, visivel sem virar branco chapado.
+function applyNeonFamily(colors) {
+  const parse = (hex) => {
+    const m = /^#([0-9a-f]{6})$/i.exec((hex || '').trim());
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return [n >> 16 & 255, n >> 8 & 255, n & 255];
+  };
+  const acc = parse(colors.accent);
+  if (!acc) return;
+  const bg = parse(colors.bgPrimary) || [13, 17, 23];
+  const bgLum = (0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2]) / 255;
+  const dark = bgLum < 0.5;
+  const [r, g, b] = acc.map(v => v / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d > 0) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h = Math.round(h * 60); if (h < 0) h += 360;
+  }
+  const sat = max === 0 ? 0 : d / max;
+  const st = document.documentElement.style;
+  if (sat < 0.12) {
+    // Tema monocromatico: prata luminoso no escuro, grafite no claro.
+    const trio = dark
+      ? ['hsl(0 0% 88%)', 'hsl(0 0% 62%)', 'hsl(0 0% 76%)']
+      : ['hsl(0 0% 12%)', 'hsl(0 0% 38%)', 'hsl(0 0% 24%)'];
+    st.setProperty('--od-cyan', trio[0]);
+    st.setProperty('--od-violet', trio[1]);
+    st.setProperty('--od-pink', trio[2]);
+    return;
+  }
+  const sPct = Math.round(Math.min(96, Math.max(72, sat * 100)));
+  const trio = dark
+    ? [`hsl(${h} ${sPct}% 78%)`, `hsl(${h} ${sPct}% 62%)`, `hsl(${h} ${sPct}% 70%)`]
+    : [`hsl(${h} ${sPct}% 30%)`, `hsl(${h} ${sPct}% 44%)`, `hsl(${h} ${sPct}% 37%)`];
+  st.setProperty('--od-cyan', trio[0]);
+  st.setProperty('--od-violet', trio[1]);
+  st.setProperty('--od-pink', trio[2]);
+}
+
 function applyColors(colors) {
   const s = document.documentElement.style;
   if (colors.bgPrimary)        s.setProperty('--bg-primary',           colors.bgPrimary);
@@ -195,6 +241,7 @@ function applyColors(colors) {
     const lum = (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
     s.setProperty('--on-accent', lum > 0.62 ? '#111111' : '#ffffff');
   }
+  applyNeonFamily(colors);
 }
 
 // =============================================================================
