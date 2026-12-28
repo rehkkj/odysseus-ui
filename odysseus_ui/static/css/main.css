@@ -2765,3 +2765,35 @@ html.neon-ui body:has(> #tool-panel.open) #tool-panel-toggle svg{
   #doc-panel.open{animation:none!important}
   #main-header .icon-btn{transition:none}
 }
+
+/* Página estável: nada cresce sozinho.
+   Causa: o halo girando atrás do título (.empty-state::before, 680px)
+   vazava para fora do estado vazio e, ao girar, expandia a área
+   rolável do chat (scrollHeight oscilava ~782–876px), e o estado
+   vazio já era mais alto que a área visível do chat, gerando a
+   barra de rolagem gigante na tela inicial. */
+html,body{height:100dvh;overflow:hidden}
+#main,#sidebar{height:100dvh}
+#chat-container{min-height:0;overflow-x:hidden}
+.empty-state{
+  min-height:0;
+  height:calc(100% - 8px);
+  max-height:calc(100% - 8px);
+  padding:24px 20px 16px;
+  overflow:clip;
+  overflow-clip-margin:24px;
+}
+html.neon-ui .empty-state::before{
+  width:min(520px,86%);
+  top:0;
+}
+@media(max-height:900px){
+  .empty-state{padding:16px 20px 10px}
+  .empty-state h2{font-size:clamp(38px,6vh,56px)}
+  .empty-state p{margin-bottom:16px}
+  .chip{min-height:84px;padding:14px 16px}
+}
+@media(max-height:700px){
+  .chip{min-height:68px}
+  .empty-state p{display:none}
+}
