@@ -1,0 +1,498 @@
+// ===========================================================================
+// 7. ENVIO DE MENSAGEM + POLLING (substitui o loop SSE de conexão longa)
+//
+// MOTIVO: o proxy de autenticação do Databricks Apps expira a sessão por
+// tempo decorrido, não por atividade — uma conexão SSE aberta por muitos
+// minutos eventualmente é corrompida no meio do stream (ERR_HTTP2_PROTOCOL_
+// ERROR / ERR_QUIC_PROTOCOL_ERROR), mesmo com heartbeat mantendo tráfego.
+// Trocamos por: POST /start (retorna na hora) + GET /poll repetido a cada
+// 1.5s — cada requisição é curta o bastante para nunca esbarrar no timeout
+// de sessão, não importa quanto tempo a tool leve no backend.
+//
+// TYPEWRITER: como o poll traz os deltas em rajadas (a cada 1.5s), escrever
+// direto no innerHTML fazia o texto "pular" (HELL -> WOR -> LD) em vez de
+// fluir como um streaming de verdade. Agora os text_delta caem numa fila e
+// um timer separado consome essa fila em ritmo constante, então a exibição
+// fica desacoplada da chegada dos dados.
+// ===========================================================================
+
+const POLL_INTERVAL_MS = 1500;
+
+// Ritmo do "efeito streaming" na tela — ajuste livremente.
+const TYPEWRITER_CHARS_PER_TICK = 2;   // caracteres por frame
+const TYPEWRITER_TICK_MS        = 18;  // intervalo entre frames (~111 chars/s)
+
+let activePollTimer = null;
+let activeJobId = null;
+let pollCancelled = false;
+let activeTypewriter = null; // referência ao typewriter da mensagem em andamento, p/ stopPolling conseguir pará-lo
+
+/**
+ * Cria um "digitador": recebe chunks de texto via push() em qualquer ritmo
+ * (inclusive rajadas grandes vindas do poll) e os repassa para renderFn()
+ * em pedacinhos pequenos e regulares, simulando streaming contínuo.
+ */
+function createTypewriter(renderFn) {
+  let queue = '';
+  let timer = null;
+
+  function drain() {
+    if (!queue) {
+      clearInterval(timer);
+      timer = null;
+      return;
+    }
+    const take = queue.slice(0, TYPEWRITER_CHARS_PER_TICK);
+    queue = queue.slice(TYPEWRITER_CHARS_PER_TICK);
+    renderFn(take);
+  }
+
+  return {
+    push(chunk) {
+      if (!chunk) return;
+      queue += chunk;
+      if (!timer) timer = setInterval(drain, TYPEWRITER_TICK_MS);
+    },
+    // Esvazia tudo de uma vez (usado em erro/abort, pra não deixar texto
+    // preso no buffer quando a UI precisa refletir o estado final agora).
+    flushImmediate() {
+      if (queue) {
+        renderFn(queue);
+        queue = '';
+      }
+      clearInterval(timer);
+      timer = null;
+    },
+    // Para de digitar SEM despejar o resto da fila na tela — usado quando o
+    // usuário clica em "parar": o texto ainda não exibido é descartado, em
+    // vez de continuar aparecendo depois do clique.
+    stop() {
+      queue = '';
+      clearInterval(timer);
+      timer = null;
+    },
+    hasPending() {
+      return queue.length > 0 || timer !== null;
+    },
+    pendingLength() {
+      return queue.length;
+    },
+  };
+}
+
+async function sendMessage() {
+  console.group('🚀 [sendMessage] Iniciando envio de mensagem');
+
+  const input   = document.getElementById('message-input');
+  const sendBtn = document.getElementById('send-btn');
+  const text    = input.value.trim();
+
+  if (!text || state.isStreaming) {
+    console.warn('[sendMessage] Cancelado: texto vazio ou já em streaming.', { text, isStreaming: state.isStreaming });
+    console.groupEnd();
+    return;
+  }
+
+  if (!state.sessionId) {
+    state.sessionId = generateUUID();
+    console.log('[sendMessage] Novo sessionId gerado:', state.sessionId);
+  }
+
+  state.messages.push({ role: 'user', content: text, document: '' });
+  const { wrapper: userWrapper, bubble: userBubble } = appendMessage('user', text);
+
+  let docTextForHistory = '';
+  let fileInfoEl        = null;
+
+  if (state.attachedFiles.length > 0) {
+    console.log('[sendMessage] Uploading arquivos anexados:', state.attachedFiles.length);
+    fileInfoEl = appendFileInfoPending(userBubble, state.attachedFiles);
+    input.disabled = true;
+    sendBtn.disabled = true;
+
+    try {
+      const uploadResult = await uploadFiles(state.attachedFiles.map(f => f.file));
+      console.log('[sendMessage] Resultado do upload:', uploadResult);
+
+      if (uploadResult?.files) {
+        updateFileInfoDone(fileInfoEl, uploadResult.files);
+        const docTexts = uploadResult.files.map(f => f.text).filter(Boolean);
+        if (docTexts.length > 0) docTextForHistory = 'Documentos: \n\n' + docTexts.join('\n\n---\n\n');
+      } else if (fileInfoEl) {
+        fileInfoEl.innerHTML = `<div class="file-info-label" style="color:var(--danger)">❌ Erro no upload</div>`;
+      }
+    } catch (uploadErr) {
+      console.error('[sendMessage] Falha no upload de arquivos:', uploadErr);
+      if (fileInfoEl) {
+        fileInfoEl.innerHTML = `<div class="file-info-label" style="color:var(--danger)">❌ Erro no upload</div>`;
+      }
+    }
+
+    const lastMsg = state.messages[state.messages.length - 1];
+    if (lastMsg?.role === 'user') lastMsg.document = docTextForHistory;
+    state.attachedFiles = [];
+    updateFileChips();
+    input.disabled = false;
+  }
+
+  let messageContent = text;
+  if (docTextForHistory) messageContent += `\n\n[Documento Anexado]\n${docTextForHistory}`;
+
+  input.value = '';
+  input.style.height = 'auto';
+
+  const historyToSend = state.messages
+    .slice(0, -1)
+    .map(m => ({
+      role:    m.role,
+      content: m.document ? `${m.content}\n\n[Documento Anexado]\n${m.document}` : m.content,
+    }));
+
+  await sendMessageRaw(messageContent, historyToSend);
+
+  console.groupEnd();
+}
+
+/**
+ * Núcleo do envio: dispara o job no backend e processa os eventos via
+ * polling. Separado de sendMessage() para poder ser reutilizado por um
+ * retry manual sem duplicar a bolha do usuário nem reprocessar upload.
+ */
+async function sendMessageRaw(messageContent, historyToSend) {
+  state.isStreaming = true;
+  setStreamingUI(true);
+  clearToolPanel();
+
+  const { bubble: assistantBubble, toolTrack } = appendMessage('assistant', '');
+  let streamText = '';
+  const cursorEl = document.createElement('span');
+  cursorEl.className = 'streaming-cursor';
+  assistantBubble.appendChild(cursorEl);
+
+  // Alimenta a tela em ritmo constante, independente de quando os chunks
+  // realmente chegam do poll.
+  const typewriter = createTypewriter((take) => {
+    streamText += take;
+    cursorEl.remove();
+    assistantBubble.innerHTML = renderMarkdown(streamText);
+    assistantBubble.querySelectorAll('pre code:not([data-highlighted])').forEach(el => hljs.highlightElement(el));
+    assistantBubble.appendChild(cursorEl);
+    scrollToBottom();
+  });
+  activeTypewriter = typewriter;
+
+  const toolWidgetStack = [];
+  const toolAiContents  = [];
+  let   toolCount       = 0;
+
+  pollCancelled = false;
+  activeAbortController = new AbortController();
+
+  const payload = {
+    message:    messageContent,
+    session_id: state.sessionId,
+    user_email: state.userEmail,
+    history:    historyToSend,
+  };
+
+  console.log('[sendMessageRaw] Iniciando job...', { payloadSize: JSON.stringify(payload).length, payload });
+
+  let jobId = null;
+  let sawStreamEnd = false;
+
+  try {
+    // ── 1. Inicia o job (resposta rápida — sempre dentro da janela de sessão) ──
+    const startResp = await fetch(`${API}/chat/start`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(payload),
+      signal:  activeAbortController.signal,
+    });
+
+    if (!startResp.ok) throw new Error(`Servidor retornou HTTP ${startResp.status} (${startResp.statusText})`);
+
+    const { job_id } = await startResp.json();
+    jobId = job_id;
+    activeJobId = jobId;
+    console.log('[sendMessageRaw] Job iniciado:', jobId);
+
+    // ── 2. Loop de polling ──────────────────────────────────────────────────
+    let since = 0;
+    let pollCount = 0;
+
+    while (!pollCancelled) {
+      pollCount++;
+      await sleep(POLL_INTERVAL_MS);
+      if (pollCancelled) break;
+
+      const pollResp = await fetch(`${API}/chat/poll?job_id=${encodeURIComponent(jobId)}&since=${since}`, {
+        method: 'GET',
+        signal: activeAbortController.signal,
+      });
+
+      if (!pollResp.ok) {
+        if (pollResp.status === 404) {
+          throw new Error('Sessão do job expirou ou não foi encontrada no servidor.');
+        }
+        throw new Error(`Poll retornou HTTP ${pollResp.status}`);
+      }
+
+      const { events, next_since, done } = await pollResp.json();
+      console.log(`[sendMessageRaw] Poll #${pollCount} — ${events.length} evento(s) novo(s), done=${done}`);
+      since = next_since;
+
+      for (const event of events) {
+        console.log(`[sendMessageRaw] Evento [${event.type}]:`, event);
+
+        if (event.type === 'text_delta') {
+          // Antes: escrevia direto no innerHTML e causava o "salto" visual.
+          // Agora: só enfileira; quem escreve na tela é o typewriter.
+          typewriter.push(event.content || '');
+        }
+        else if (event.type === 'tool_start') {
+          const widget    = createToolWidget(event.name || 'ferramenta');
+          const indicator = createInlineToolIndicator(event.name || 'ferramenta', toolTrack);
+          toolWidgetStack.push({ name: event.name, widget, indicator, done: false });
+          toolCount++;
+          updatePanelBadge(toolCount);
+          openToolPanel();
+        }
+        else if (event.type === 'tool_args') {
+          const entry = [...toolWidgetStack].reverse().find(e =>
+            !e.done && (e.name === event.name || (e.name && event.name && e.name.startsWith(event.name + ' (')))
+          );
+          if (entry) entry.widget.setArguments(event.arguments || '{}');
+        }
+        else if (event.type === 'tool_end') {
+          const entry = [...toolWidgetStack].reverse().find(e => e.name === event.name && !e.done);
+          if (entry) {
+            entry.done = true;
+            const rawOut = event.output || '';
+            entry.widget.setDone(event.name, renderToolOutput(rawOut));
+            entry.indicator.setDone();
+
+            let aiText = '';
+            try {
+              const docs      = parseRetrievalDocs(rawOut);
+              const genieData = docs ? null : extractGenieData(rawOut);
+
+              if (docs) {
+                aiText = docs.map(d => `**${(d.metadata || {}).Titulo || ''}**\n\n${d.page_content || ''}`).join('\n\n---\n\n');
+              } else if (genieData) {
+                const cell = v => String(v ?? '').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
+                const hdr  = '| ' + genieData.columns.map(c => cell(c)).join(' | ') + ' |';
+                const sep  = '| ' + genieData.columns.map(() => ':---').join(' | ') + ' |';
+                const tblRows = genieData.rows.map(row =>
+                  '| ' + genieData.columns.map((_, i) => cell(row[i])).join(' | ') + ' |'
+                );
+                aiText = `📊 **Dados consultados (${genieData.rows.length} linhas)**\n\n` + [hdr, sep, ...tblRows].join('\n');
+              } else {
+                aiText = extractAiContent(rawOut);
+              }
+            } catch (err) {
+              console.warn('[tool_end] Erro ao extrair conteúdo para combined:', err);
+              aiText = extractAiContent(rawOut);
+            }
+
+            if (!aiText && rawOut) {
+              const t = (typeof rawOut === 'string' ? rawOut : JSON.stringify(rawOut)).trim();
+              if (t && (t.startsWith('{') || t.startsWith('['))) {
+                try {
+                  const fallbackParsed = JSON.parse(t);
+                  aiText = '```json\n' + JSON.stringify(fallbackParsed, null, 2) + '\n```';
+                } catch (_) {
+                  aiText = t.length > 200 ? t.slice(0, 200) + '…' : t;
+                }
+              } else if (t.length > 10) {
+                aiText = t;
+              }
+            }
+            if (aiText) toolAiContents.push({ toolName: event.name || 'agente', content: aiText });
+          }
+        }
+        else if (event.type === 'tool_waiting') {
+          // Tool ficou rodando além do limite do supervisor; estamos
+          // consultando o MLflow em background até ela terminar de verdade
+          // (sem reexecutar). Mostra tempo decorrido pro usuário não achar
+          // que travou. Isso não passa pelo typewriter — é um indicador
+          // à parte, não faz parte do texto da resposta.
+          const mins = Math.floor(event.elapsed_seconds / 60);
+          const secs = Math.round(event.elapsed_seconds % 60);
+          const elapsedLabel = mins > 0 ? `${mins}m${secs}s` : `${secs}s`;
+          cursorEl.remove();
+          assistantBubble.innerHTML = renderMarkdown(streamText) +
+            `<div class="tool-waiting-indicator" style="opacity:.6;font-size:12px;margin-top:6px;">⏳ Aguardando "${event.name}" finalizar (${elapsedLabel})…</div>`;
+          assistantBubble.appendChild(cursorEl);
+          scrollToBottom();
+        }
+        else if (event.type === 'auto_continue') {
+          // Agente bateu no limite interno de tempo e está continuando
+          // automaticamente nos bastidores — mostra feedback discreto em
+          // vez de deixar a bolha vazia/parada por vários segundos.
+          cursorEl.remove();
+          assistantBubble.innerHTML = renderMarkdown(streamText) +
+            `<div class="auto-continue-indicator" style="opacity:.6;font-size:12px;margin-top:6px;">⏳ Continuando processamento (tentativa ${event.attempt})…</div>`;
+          assistantBubble.appendChild(cursorEl);
+          scrollToBottom();
+        }
+        else if (event.type === 'done') {
+          // full_content é o texto definitivo do backend. Se ele tiver mais
+          // conteúdo do que já foi digitado + o que ainda está na fila,
+          // empurramos só a diferença pro typewriter — assim o "final" da
+          // resposta continua fluindo em vez de aparecer tudo de uma vez.
+          if (event.full_content) {
+            const alreadyAccountedFor = streamText.length + typewriter.pendingLength();
+            if (event.full_content.length > alreadyAccountedFor) {
+              typewriter.push(event.full_content.slice(alreadyAccountedFor));
+            }
+          }
+        }
+        else if (event.type === 'error') {
+          typewriter.push(`\n\n❌ **Erro:** ${event.message || 'desconhecido'}`);
+        }
+        else if (event.type === 'stream_end') { sawStreamEnd = true; }
+      }
+
+      if (done || sawStreamEnd) {
+        console.log('[sendMessageRaw] Job concluído.');
+        break;
+      }
+    }
+
+  } catch (err) {
+    console.group('🚨 [sendMessageRaw] Captura de Erro');
+    console.error('Nome do Erro:', err.name);
+    console.error('Mensagem do Erro:', err.message);
+    console.error('Stack Trace:', err.stack);
+    console.log('Job ID:', jobId);
+    console.groupEnd();
+
+    // Em erro/abort não faz sentido continuar digitando devagar — esvazia
+    // o buffer na hora pra UI refletir o estado real imediatamente.
+    typewriter.flushImmediate();
+
+    if (err.name === 'AbortError') {
+      if (!streamText) streamText = '_[resposta interrompida antes de começar]_';
+      else streamText += '\n\n_[geração interrompida pelo usuário]_';
+    } else {
+      // Erro real de rede/servidor durante o polling — preserva o parcial
+      // e oferece retry manual em vez de sobrescrever tudo com uma mensagem
+      // de erro genérica.
+      state.lastFailedRetry = { messageContent, historyToSend };
+      console.warn('[sendMessageRaw] Falha durante polling — oferecendo retry manual.');
+    }
+  }
+
+  // Espera o typewriter esvaziar antes de montar a bolha final — senão o
+  // texto "definitivo" (renderAssistantContent) aparece de repente por
+  // cima do que ainda estava sendo digitado, recriando o mesmo salto que
+  // essa mudança existe pra evitar.
+  while (typewriter.hasPending()) {
+    await sleep(TYPEWRITER_TICK_MS);
+  }
+
+  // ── Finaliza ───────────────────────────────────────────────────────────────
+  activeAbortController = null;
+  activeJobId = null;
+  if (activeTypewriter === typewriter) activeTypewriter = null;
+  setStreamingUI(false);
+  cursorEl.remove();
+
+  const exportContent = buildCombinedContent(toolAiContents, streamText);
+
+  if (state.lastFailedRetry) {
+    const partialHtml = renderAssistantContent(exportContent || '(sem resposta)');
+    assistantBubble.innerHTML = partialHtml + renderRetryBanner();
+    bindRetryButton(assistantBubble);
+  } else {
+    assistantBubble.innerHTML = renderAssistantContent(exportContent || '(sem resposta)');
+  }
+
+  bindCombinedCardToggles(assistantBubble);
+  postProcessTableCells(assistantBubble);
+  assistantBubble.querySelectorAll('pre code:not([data-highlighted])').forEach(el => hljs.highlightElement(el));
+  scrollToBottom();
+
+  state.messages.push({ role: 'assistant', content: exportContent });
+  state.lastAssistantContent = exportContent;
+  state.isStreaming = false;
+
+  // Botão "Abrir como documento" (front-end puro, sem nova chamada ao modelo)
+  const assistantWrapper = assistantBubble.closest('.message-wrapper');
+  if (assistantWrapper && exportContent && window.DocPanel) {
+    DocPanel.attachOpenButton(assistantWrapper, exportContent);
+  }
+
+  try {
+    await logTrace(exportContent, state.messages, messageContent);
+  } catch (traceErr) {
+    console.error('[sendMessageRaw] Falha no logTrace:', traceErr);
+  }
+
+  const lastWrapper = document.querySelector('#chat-container .message-wrapper.assistant:last-child');
+  if (lastWrapper) renderFeedbackButtons(lastWrapper);
+
+  try {
+    await fetchHistory();
+  } catch (histErr) {
+    console.error('[sendMessageRaw] Falha no fetchHistory:', histErr);
+  }
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+/**
+ * Interrompe o polling em andamento (chamado pelo botão de "parar" da UI,
+ * se existir, ligado a activeAbortController.abort() como antes).
+ * Como o backend não tem cancelamento cooperativo do stream_agent, o job
+ * continua rodando no servidor — só paramos de consumir no cliente.
+ */
+function stopPolling() {
+  pollCancelled = true;
+  if (activeAbortController) activeAbortController.abort();
+  if (activeJobId) {
+    fetch(`${API}/chat/cancel?job_id=${encodeURIComponent(activeJobId)}`, { method: 'POST' }).catch(() => {});
+  }
+  // Sem isso, o typewriter continuava esvaziando sozinho a fila de texto
+  // que já tinha chegado antes do stop — dando a impressão de que o
+  // streaming não parou de verdade.
+  if (activeTypewriter) {
+    activeTypewriter.stop();
+    activeTypewriter = null;
+  }
+}
+
+// ===========================================================================
+// Retry manual após falha de rede durante o polling
+// ===========================================================================
+
+function renderRetryBanner() {
+  return `
+    <div class="retry-banner" style="margin-top:10px;padding:10px 12px;border:1px solid var(--danger, #e5484d);border-radius:8px;display:flex;align-items:center;gap:10px;">
+      <span style="font-size:13px;color:var(--danger, #e5484d);">
+        ⚠️ A conexão caiu antes da resposta terminar.
+      </span>
+      <button class="retry-btn" style="margin-left:auto;padding:4px 12px;border-radius:6px;border:1px solid var(--danger, #e5484d);background:transparent;color:var(--danger, #e5484d);cursor:pointer;font-size:13px;">
+        Tentar novamente
+      </button>
+    </div>`;
+}
+
+function bindRetryButton(bubbleEl) {
+  const btn = bubbleEl.querySelector('.retry-btn');
+  if (!btn) return;
+  btn.addEventListener('click', async () => {
+    const retryCtx = state.lastFailedRetry;
+    if (!retryCtx) return;
+    state.lastFailedRetry = null;
+    btn.disabled = true;
+    btn.textContent = 'Reenviando…';
+    if (state.messages[state.messages.length - 1]?.role === 'assistant') {
+      state.messages.pop();
+    }
+    bubbleEl.closest('.message-wrapper')?.remove();
+    await sendMessageRaw(retryCtx.messageContent, retryCtx.historyToSend);
+  });
+}

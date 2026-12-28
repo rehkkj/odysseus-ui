@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Copiloto de Riscos</title>
+  <link rel="stylesheet" href="/odysseus/static/css/main.css?v=7" />
+  <link rel="stylesheet" href="/odysseus/static/css/memory.css?v=2" />
+  <link rel="stylesheet" href="/odysseus/static/css/bg-effects.css?v=2" />
+  <link rel="stylesheet" href="/odysseus/static/css/doc-panel.css?v=3" />
+  <script src="/odysseus/static/vendor/marked.min.js"></script>
+  <script src="/odysseus/static/vendor/purify.min.js"></script>
+  <link rel="stylesheet" href="/odysseus/static/hljs/github-dark.min.css">
+  <script src="/odysseus/static/hljs/highlight.min.js"></script>
+  <script src="/odysseus/static/js/hljs-guard.js?v=1"></script>
+  <script>
+  (function(){
+    try {
+      var t = JSON.parse(localStorage.getItem('copilot-riscos-theme'));
+      if (t && t.colors) {
+        var s = document.documentElement.style;
+        var c = t.colors;
+        if (c.bgPrimary)   s.setProperty('--bg-primary', c.bgPrimary);
+        if (c.bgSecondary) s.setProperty('--bg-secondary', c.bgSecondary);
+        if (c.bgElevated)  s.setProperty('--bg-elevated', c.bgElevated);
+        if (c.border)      s.setProperty('--border', c.border);
+        if (c.textPrimary) s.setProperty('--text-primary', c.textPrimary);
+        if (c.textSecondary) s.setProperty('--text-secondary', c.textSecondary);
+        if (c.textMuted)   s.setProperty('--text-muted', c.textMuted);
+        if (c.accent)      s.setProperty('--accent', c.accent);
+        if (c.accentHover)      s.setProperty('--accent-hover',       c.accentHover);
+        if (c.userBubbleBg)     s.setProperty('--user-bubble-bg',     c.userBubbleBg);
+        if (c.userBubbleBorder) s.setProperty('--user-bubble-border', c.userBubbleBorder);
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+        var s = document.documentElement.style;
+        s.setProperty('--bg-primary',   '#f3eef8');
+        s.setProperty('--bg-secondary', '#faf7ff');
+        s.setProperty('--bg-elevated',  '#ede5f5');
+        s.setProperty('--border',       '#cec3de');
+        s.setProperty('--text-primary', '#3d3551');
+        s.setProperty('--text-secondary','#6b5d80');
+        s.setProperty('--text-muted',   '#9b8fb0');
+        s.setProperty('--accent',       '#9b6dcc');
+        s.setProperty('--accent-hover', '#b388e6');
+        s.setProperty('--user-bubble-bg',       '#e8d8f8');
+        s.setProperty('--user-bubble-border',   '#c8a8e8');
+      }
+    } catch(e){}
+  })();
+  </script>
+</head>
+
+<body>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div id="sidebar-header">
+      <button id="new-chat-btn" title="Nova conversa">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Novo Chat
+      </button>
+    </div>
+    <div id="sidebar-search">
+      <input type="text" id="history-search" placeholder="Buscar nas conversas..." autocomplete="off" />
+    </div>
+    <nav id="history-list" aria-label="Histórico de conversas">
+      <div class="loading-indicator"><span class="spinner"></span> Carregando histórico…</div>
+    </nav>
+  </aside>
+
+  <!-- ÁREA PRINCIPAL -->
+  <main id="main">
+
+    <header id="main-header">
+      <button id="sidebar-toggle" class="icon-btn" title="Abrir/fechar menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+      <div id="header-title">
+        <span class="app-icon">
+          <svg width="24" height="24" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="solDiag" x1="100%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#FFA500" stop-opacity="0"/>
+                <stop offset="45%" stop-color="#FFA500" stop-opacity="0"/>
+                <stop offset="75%" stop-color="#FFB800" stop-opacity="1"/>
+                <stop offset="100%" stop-color="#FFD93D" stop-opacity="1"/>
+              </linearGradient>
+            </defs>
+            <circle cx="150" cy="230" r="100" fill="url(#solDiag)"/>
+          </svg>
+        </span>
+        <span> Multi-Modal — Copiloto de Riscos</span>
+      </div>
+      <button id="doc-toggle-btn" class="icon-btn" title="Documentos — abrir painel de documentos editáveis">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>
+        </svg>
+      </button>
+      <button id="notes-toggle-btn" class="icon-btn" title="Notas — abrir painel de notas">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 3h10l4 4v14H5z"/>
+          <path d="M15 3v5h5"/>
+          <path d="M8 17.5 15.5 10l2.5 2.5L10.5 20H8z"/>
+        </svg>
+      </button>
+      <button id="memory-toggle-btn" class="icon-btn" title="Memórias — ver e editar memórias do agente">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 8v4l3 3"/>
+        </svg>
+      </button>
+      <button id="theme-toggle-btn" class="icon-btn" title="Tema">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 2a7 7 0 0 0 0 20 4 4 0 0 1 0-8 4 4 0 0 0 0-8"/>
+          <circle cx="8" cy="9" r="1.5" fill="currentColor"/>
+          <circle cx="15" cy="14" r="1.5" fill="currentColor"/>
+          <circle cx="9" cy="15" r="1.5" fill="currentColor"/>
+        </svg>
+      </button>
+      <button id="tool-panel-toggle" class="icon-btn" title="Painel de ferramentas — I/O das ferramentas executadas">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 18 22 12 16 6"/>
+          <polyline points="8 6 2 12 8 18"/>
+        </svg>
+        <span id="tool-panel-badge" class="tool-panel-badge hidden">0</span>
+      </button>
+      <div id="header-user">
+        <span id="user-badge">
+          <span class="user-avatar">👤</span>
+          <span id="user-email-display">…</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- CHAT -->
+    <div id="chat-container">
+      <div id="empty-state" class="empty-state">
+        <h2>Copiloto de Riscos</h2>
+        <p>Consulte normas, gere pareceres, analise documentos ou faça perguntas sobre riscos.</p>
+        <div class="suggestion-chips">
+        <button class="chip" data-text="Quais são as categorias de riscos segundo a norma NR-14.0001?">Categorias de Riscos
+        </button>
+        <button class="chip" data-text="Gere um parecer técnico de riscos com base nos documentos e informações anexados.">Parecer de Riscos
+        </button>
+        <button class="chip" data-text="Realize uma análise de conformidade dos documentos anexados com os normativos corporativos aplicáveis.">Análise de Conformidade
+        </button>
+        <button class="chip" data-text="Gere uma Recomendação Técnica de Controle (RTC) com base nos documentos anexados e na análise realizada.">Gerar RTC
+        </button>
+        <button class="chip" data-text="Elabore um Relatório de Impacto à Proteção de Dados Pessoais (RIPD) com base nos documentos anexados.">Gerar RIPD
+        </button>
+        <button class="chip" data-text="Consulte os normativos corporativos da SDC relacionados ao tema informado.">Consultar Normativos
+        </button>
+        <button class="chip" data-text="Pesquise informações de contas médicas e dados operacionais com base nos filtros informados.">Contas Médicas
+        </button>
+        <button class="chip" data-text="Gere o relatório de Due diligence da empresa">Due Diligence
+        </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload loading bar -->
+    <div id="upload-loading" class="hidden">
+      <div class="upload-loading-bar"></div>
+      <span id="upload-loading-text">Processando arquivo(s) via OCR…</span>
+    </div>
+
+    <!-- INPUT -->
+    <footer id="input-area">
+      <div id="file-chips-area" class="hidden"></div>
+      <div id="input-row">
+
+        <button id="attach-btn" class="icon-btn" title="Anexar arquivos">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
+          </svg>
+        </button>
+
+        <input type="file" id="file-input" accept=".docx,.pdf,.csv" multiple style="display:none" />
+
+        <textarea
+          id="message-input"
+          placeholder="Digite sua mensagem… (Enter envia, Shift+Enter = nova linha)"
+          rows="1"
+          autocomplete="off"
+          aria-label="Campo de mensagem"
+        ></textarea>
+
+        <button id="stop-btn" class="stop-btn hidden" title="Parar geração da IA">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="4" y="4" width="16" height="16" rx="2"/>
+          </svg>
+          Parar
+        </button>
+
+        <button id="send-btn" class="icon-btn send" title="Enviar mensagem" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+
+      </div><!-- /input-row -->
+    </footer>
+
+  </main>
+
+  <!-- PAINEL DE FERRAMENTAS (direita) — I/O das ferramentas em tempo real -->
+  <aside id="tool-panel">
+    <div id="tool-panel-resizer" title="Arrastar para redimensionar"></div>
+    <div id="tool-panel-header">
+      <span class="tool-panel-title">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
+        Ferramentas
+        <span id="tool-panel-count" class="tool-panel-count hidden">0</span>
+      </span>
+      <button id="tool-panel-clear" class="icon-btn" title="Limpar painel" style="flex-shrink:0">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          <path d="M10 11v6M14 11v6"/>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+        </svg>
+      </button>
+      <button id="tool-panel-close" class="icon-btn" title="Fechar painel" style="flex-shrink:0">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div id="tool-panel-list">
+      <div id="tool-panel-empty">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
+        <span>Nenhuma ferramenta executada</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- THEME POPUP -->
+  <div id="theme-popup" class="theme-popup hidden" role="dialog" aria-label="Theme">
+    <div class="theme-popup-header" id="theme-popup-header">
+      <h4>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 2a7 7 0 0 0 0 20 4 4 0 0 1 0-8 4 4 0 0 0 0-8"/>
+          <circle cx="8" cy="9" r="1.5" fill="currentColor"/>
+          <circle cx="15" cy="14" r="1.5" fill="currentColor"/>
+          <circle cx="9" cy="15" r="1.5" fill="currentColor"/>
+        </svg>
+        Theme
+      </h4>
+      <button class="theme-close-btn" id="close-theme-popup" aria-label="Fechar tema">&#x2716;</button>
+    </div>
+    <div class="theme-tabs" id="theme-tabs">
+      <button class="theme-tab active" data-tab="theme-tab-browse">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><circle cx="12" cy="12" r="10"/><path d="M12 2a7 7 0 0 0 0 20 4 4 0 0 1 0-8 4 4 0 0 0 0-8"/><circle cx="8" cy="9" r="1.4" fill="currentColor"/><circle cx="15" cy="14" r="1.4" fill="currentColor"/><circle cx="9" cy="15" r="1.4" fill="currentColor"/></svg>
+        Themes
+      </button>
+      <button class="theme-tab" data-tab="theme-tab-customize">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><path d="M9.06 11.9l-3.5 3.5a2.85 2.85 0 1 0 4.03 4.03l8.49-8.49a4.5 4.5 0 1 0-6.36-6.36L3.18 12.62"/><path d="M14 7l3 3"/></svg>
+        Customize
+      </button>
+    </div>
+    <div id="theme-tab-browse" class="theme-tab-panel">
+      <div class="theme-card">
+        <h2>Default Themes</h2>
+        <div class="theme-grid" id="themeGrid"></div>
+      </div>
+      <div class="theme-card" id="themeUserCard" style="display:none">
+        <h2>Your Themes</h2>
+        <div class="theme-grid" id="themeUserGrid"></div>
+      </div>
+      <!-- ─── Animação de fundo ───────────────────────────────────────────────
+           Cada botão chama BgEffects.start(name) definido em bg-effects.js.
+           O estado inicial é sincronizado pelo inline script no rodapé.
+           ─────────────────────────────────────────────────────────────────── -->
+      <div class="theme-card" style="margin-top:8px">
+        <h2>Animação de Fundo</h2>
+        <div class="bg-effect-grid">
+          <button class="bg-effect-btn active" data-effect="none" title="Sem animação">
+            <span class="bg-effect-icon">○</span>
+            <span>Nenhum</span>
+          </button>
+          <button class="bg-effect-btn" data-effect="constellations" title="Pontos flutuantes conectados — ideal para IA">
+            <span class="bg-effect-icon">✦</span>
+            <span>Constelações</span>
+          </button>
+          <button class="bg-effect-btn" data-effect="rain" title="Traços verticais com gradiente">
+            <span class="bg-effect-icon">│</span>
+            <span>Chuva</span>
+          </button>
+          <button class="bg-effect-btn" data-effect="perlin" title="Partículas por campo de ruído">
+            <span class="bg-effect-icon">〜</span>
+            <span>Fluxo</span>
+          </button>
+          <button class="bg-effect-btn" data-effect="sparkles" title="Estrelas de 4 pontas piscando">
+            <span class="bg-effect-icon">★</span>
+            <span>Faíscas</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="theme-tab-customize" class="theme-tab-panel" style="display:none">
+      <div class="theme-card">
+        <h2>Colors</h2>
+        <div class="theme-custom" id="themeCustom">
+          <div class="color-row"><label>Background</label><input type="color" id="clr-bgPrimary"></div>
+          <div class="color-row"><label>Surface</label><input type="color" id="clr-bgSecondary"></div>
+          <div class="color-row"><label>Elevated</label><input type="color" id="clr-bgElevated"></div>
+          <div class="color-row"><label>Border</label><input type="color" id="clr-border"></div>
+          <div class="color-row"><label>Text</label><input type="color" id="clr-textPrimary"></div>
+          <div class="color-row"><label>Text Muted</label><input type="color" id="clr-textSecondary"></div>
+          <div class="color-row"><label>Accent</label><input type="color" id="clr-accent"></div>
+          <div class="color-row"><label>Accent Hover</label><input type="color" id="clr-accentHover"></div>
+          <div class="color-row"><label>Balão usuário</label><input type="color" id="clr-userBubbleBg"></div>
+          <div class="color-row"><label>Borda balão</label><input type="color" id="clr-userBubbleBorder"></div>
+        </div>
+      </div>
+      <div class="theme-card" style="margin-top:8px;">
+        <h2>Save / Share</h2>
+        <div class="theme-save-row" id="theme-save-row">
+          <input type="text" id="theme-save-name" placeholder="Nome do tema..." maxlength="32">
+          <button id="theme-save-go">Salvar</button>
+        </div>
+        <div class="theme-save-error" id="theme-save-error"></div>
+        <div class="theme-io-row" style="margin-top:6px;">
+          <button id="theme-export-btn" class="theme-io-btn" title="Exportar tema como JSON">&#x2913; Exportar</button>
+          <button id="theme-import-btn" class="theme-io-btn" title="Importar tema de JSON">&#x2912; Importar</button>
+        </div>
+        <textarea id="theme-import-area" class="theme-import-area hidden" placeholder="Cole o JSON do tema aqui..." rows="3"></textarea>
+        <div class="theme-import-actions hidden" id="theme-import-actions">
+          <button id="theme-import-go" class="theme-io-btn">Aplicar</button>
+          <button id="theme-import-cancel" class="theme-io-btn">Cancelar</button>
+        </div>
+      </div>
+      <button id="theme-reset-btn" class="theme-reset-btn">Reset to Default</button>
+    </div>
+  </div>
+
+  <script src="/odysseus/static/js/notes.js?v=1"></script>
+  <script src="/odysseus/static/js/memory.js?v=1"></script>
+  <script src="/odysseus/static/js/theme.js?v=2"></script>
+  <!-- bg-effects carrega ANTES para que BgEffects já exista quando o app inicializar -->
+  <script src="/odysseus/static/js/bg-effects.js?v=2"></script>
+  <script src="/odysseus/static/js/config.js?v=1"></script>
+  <script src="/odysseus/static/js/state.js?v=3"></script>
+  <script src="/odysseus/static/js/utils.js?v=1"></script>
+  <script src="/odysseus/static/js/render.js?v=1"></script>
+  <script src="/odysseus/static/js/api.js?v=4"></script>
+  <script src="/odysseus/static/js/components.js?v=2"></script>
+  <script src="/odysseus/static/js/chat.js?v=4"></script>
+  <script src="/odysseus/static/js/events.js?v=2"></script>
+  <!-- Documento editável (100% front-end, sem chamadas ao modelo) -->
+  <script src="/odysseus/static/js/doc-markdown.js?v=1"></script>
+  <script src="/odysseus/static/js/doc-store.js?v=1"></script>
+  <script src="/odysseus/static/js/doc-panel.js?v=5"></script>
+  <script>
+    // Wire panel toggle buttons + background effect selector
+    document.addEventListener('DOMContentLoaded', function () {
+
+      // ── Notas ──────────────────────────────────────────────────────────────
+      var notesBtn = document.getElementById('notes-toggle-btn');
+      if (notesBtn && window.NotesModule) {
+        notesBtn.addEventListener('click', function () { NotesModule.togglePanel(); });
+      }
+
+      // ── Memórias ───────────────────────────────────────────────────────────
+      var memBtn = document.getElementById('memory-toggle-btn');
+      if (memBtn && window.MemoryModule) {
+        memBtn.addEventListener('click', function () { MemoryModule.togglePanel(); });
+      }
+
+      // ── Animação de fundo ──────────────────────────────────────────────────
+      // Sincroniza o botão marcado com o valor salvo no localStorage
+      // (BgEffects.start já auto-iniciou no carregamento, mas os botões
+      //  precisam refletir o estado visual via classe .active)
+      var savedEffect = window.BgEffects ? BgEffects.getSaved() : 'none';
+      document.querySelectorAll('.bg-effect-btn').forEach(function (btn) {
+        btn.classList.toggle('active', btn.dataset.effect === savedEffect);
+        btn.addEventListener('click', function () {
+          if (!window.BgEffects) return;
+          BgEffects.start(btn.dataset.effect);
+          // A função BgEffects.start já chama _syncBgButtons internamente,
+          // mas garantimos aqui também para o caso de o script não ter carregado
+          document.querySelectorAll('.bg-effect-btn').forEach(function (b) {
+            b.classList.toggle('active', b === btn);
+          });
+        });
+      });
+
+    });
+  </script>
+</body>
+</html>

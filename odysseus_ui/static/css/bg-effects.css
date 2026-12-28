@@ -1,0 +1,73 @@
+/* =============================================================================
+   bg-effects.css — Seletor de animação de fundo (theme popup)
+   ============================================================================= */
+
+/* ── Grid de botões de efeito ─────────────────────────────────────────────── */
+.bg-effect-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+/*
+ * Cada botão representa um efeito.
+ * Analogia Python: é como um radio-button group — só um fica .active por vez.
+ * O JS em bg-effects.js gerencia o estado via BgEffects.start(name).
+ */
+.bg-effect-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 4px 6px;
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s, background 0.12s;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.bg-effect-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: rgba(124, 58, 237, 0.06);
+}
+
+/* Estado ativo — selecionado */
+.bg-effect-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(124, 58, 237, 0.1);
+  box-shadow: 0 0 0 1px rgba(124, 58, 237, 0.25);
+}
+
+/* Ícone grande no topo do botão */
+.bg-effect-icon {
+  font-size: 16px;
+  line-height: 1;
+  display: block;
+}
+
+/* Em telas menores, reduz para 3 colunas */
+@media (max-width: 400px) {
+  .bg-effect-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ODYSSEUS PREMIUM — seletor de fundo */
+.bg-effect-grid{gap:9px}
+.bg-effect-btn{position:relative;overflow:hidden;padding:13px 6px 11px;border-radius:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--bg-elevated) 82%,transparent),color-mix(in srgb,var(--bg-secondary) 76%,transparent));border:1px solid color-mix(in srgb,var(--border) 78%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);transition:all .25s cubic-bezier(.22,1,.36,1)}
+.bg-effect-btn::after{content:"";position:absolute;inset:auto -30% -55% -30%;height:70%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 42%,transparent),transparent);opacity:0;transition:opacity .3s}
+.bg-effect-btn:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--text-primary);box-shadow:0 16px 36px rgba(0,0,0,.3)}
+.bg-effect-btn:hover::after,.bg-effect-btn.active::after{opacity:1}
+.bg-effect-btn.active{border-color:color-mix(in srgb,var(--od-cyan,#39d5e8) 65%,transparent);color:var(--text-primary);background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 28%,var(--bg-elevated)),color-mix(in srgb,var(--bg-secondary) 80%,transparent));box-shadow:0 0 0 1px color-mix(in srgb,var(--od-cyan,#39d5e8) 35%,transparent),0 16px 38px rgba(0,0,0,.32)}
+.bg-effect-icon{font-size:20px;color:var(--od-cyan,#39d5e8);text-shadow:0 0 18px color-mix(in srgb,var(--od-cyan,#39d5e8) 65%,transparent);transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.bg-effect-btn:hover .bg-effect-icon{transform:scale(1.18) rotate(-4deg)}
+canvas[id^="bg-"]{opacity:.82}
+@media(prefers-reduced-motion:reduce){canvas[id^="bg-"]{display:none}}

@@ -1,0 +1,106 @@
+/* =============================================================================
+   memory.css — Estilos específicos do Painel de Memórias
+   Reutiliza os seletores do notes panel (.notes-pane, .note-card, .nf-*, etc.)
+   Este arquivo adiciona apenas os elementos novos do painel de memórias.
+   ============================================================================= */
+
+/* ── Category filter pills row ───────────────────────────────────────────── */
+.mem-cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mem-cat-pills::-webkit-scrollbar { display: none; }
+
+.mem-cat-pill {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-family: inherit;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 0.12s, color 0.12s, background 0.12s;
+}
+.mem-cat-pill:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+.mem-cat-pill.active {
+  background: rgba(124,58,237,0.18);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ── Category badge on card header ──────────────────────────────────────── */
+.mem-cat-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  flex: 1;
+  line-height: 1.2;
+  opacity: 0.9;
+}
+
+/* ── Source badge ────────────────────────────────────────────────────────── */
+.mem-src-badge {
+  font-size: 10px;
+  padding: 1px 7px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mem-src-agent  { border-color: rgba(124,58,237,0.45); color: #9d62f0; }
+.mem-src-user   { border-color: rgba(35,134,54,0.45);  color: #3fb950; }
+.mem-src-import { border-color: rgba(158,106,3,0.45);  color: #d29922; }
+
+/* ── Uses counter ────────────────────────────────────────────────────────── */
+.mem-uses {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── Category select inside form ─────────────────────────────────────────── */
+.nf-category-select {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-family: inherit;
+  padding: 3px 8px;
+  cursor: pointer;
+  outline: none;
+  flex: 1;
+  transition: border-color 0.12s;
+}
+.nf-category-select:focus { border-color: var(--accent); }
+.nf-category-select option { background: var(--bg-elevated); }
+
+/* ── Memory toggle button (active state) ─────────────────────────────────── */
+#memory-toggle-btn.active { color: var(--accent); background: rgba(124,58,237,0.1); }
+
+/* ODYSSEUS PREMIUM — memórias */
+.mem-cat-pills{gap:7px;padding:10px 12px;border-bottom:1px solid color-mix(in srgb,var(--border) 72%,transparent);background:color-mix(in srgb,var(--bg-elevated) 34%,transparent)}
+.mem-cat-pill{padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--bg-elevated) 66%,transparent);transition:all .22s cubic-bezier(.22,1,.36,1)}
+.mem-cat-pill:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 10px 24px rgba(0,0,0,.24)}
+.mem-cat-pill.active{background:linear-gradient(120deg,var(--accent),color-mix(in srgb,var(--od-cyan,#39d5e8) 42%,var(--accent)));border-color:transparent;color:#fff;box-shadow:0 12px 28px color-mix(in srgb,var(--accent) 38%,transparent)}
+.mem-cat-badge{letter-spacing:.01em}
+.mem-src-badge{padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--bg-elevated) 72%,transparent);backdrop-filter:blur(10px)}
+.mem-uses{padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--text-secondary)}
+.nf-category-select{border-radius:12px;padding:8px 11px;background:color-mix(in srgb,var(--bg-elevated) 78%,transparent);border:1px solid color-mix(in srgb,var(--border) 76%,transparent);transition:border-color .2s,box-shadow .2s}
+.nf-category-select:focus{border-color:color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+#memory-toggle-btn.active{color:#fff;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--od-cyan,#39d5e8) 45%,var(--accent)));box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 38%,transparent)}
