@@ -2123,3 +2123,18 @@ canvas[id^="bg-"]{opacity:.95}
 /* Novo Chat sem sheen/barra carregando */
 #new-chat-btn{animation:none}
 #new-chat-btn::after{content:none!important;animation:none!important}
+
+/* Cards de resposta pronta: dois filetes sutis percorrendo as bordas
+   (reaproveitado do portfolio), discreto e profissional. Sem tilt/spotlight. */
+.chip{transform:none!important;will-change:auto;transition:border-color .3s,box-shadow .35s,background .3s}
+.chip::after{content:none!important}
+.chip:hover{
+  background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 10%,var(--bg-elevated)),color-mix(in srgb,var(--bg-secondary) 72%,transparent)) padding-box,
+  conic-gradient(from var(--od-angle),
+    transparent 0 42%,color-mix(in srgb,var(--accent) 55%,transparent) 48%,transparent 54%,
+    transparent 92%,color-mix(in srgb,var(--accent) 55%,transparent) 98%,transparent 100%) border-box;
+  border-color:transparent;
+  box-shadow:0 14px 36px rgba(0,0,0,.22),0 0 22px color-mix(in srgb,var(--accent) 14%,transparent);
+  animation:od-border-run 7s linear infinite!important;opacity:1!important;visibility:visible!important}
+.chip::before{animation:none!important}
+@media(prefers-reduced-motion:reduce){.chip:hover{animation:none!important}}

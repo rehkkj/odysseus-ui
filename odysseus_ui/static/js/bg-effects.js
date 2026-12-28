@@ -705,23 +705,6 @@
   (function _odInteractions() {
     if (_reduced() || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
     let raf = null;
-    let chip = null, chipRaf = null;
-    let tx = 0.5, ty = 0.5, cx = 0.5, cy = 0.5, lift = 0, liftT = 0;
-    function chipLoop() {
-      cx += (tx - cx) * 0.14; cy += (ty - cy) * 0.14; lift += (liftT - lift) * 0.14;
-      if (chip) {
-        chip.style.setProperty('--mx', (cx * 100) + '%');
-        chip.style.setProperty('--my', (cy * 100) + '%');
-        chip.style.transform = 'perspective(900px) rotateX(' + ((0.5 - cy) * 3.2 * lift) + 'deg) rotateY(' + ((cx - 0.5) * 4.2 * lift) + 'deg) translateY(' + (-3 * lift) + 'px)';
-      }
-      if (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001 || Math.abs(liftT - lift) > 0.01) {
-        chipRaf = requestAnimationFrame(chipLoop);
-      } else {
-        chipRaf = null;
-        if (!chip || liftT === 0) { if (chip) chip.style.transform = ''; chip = null; }
-      }
-    }
-    function chipKick() { if (!chipRaf) chipRaf = requestAnimationFrame(chipLoop); }
     document.addEventListener('pointermove', (e) => {
       _mouse.tx = e.clientX; _mouse.ty = e.clientY; _mouse.active = true;
       if (_mouse.x < -9000) { _mouse.x = e.clientX; _mouse.y = e.clientY; }
@@ -731,15 +714,6 @@
         card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
         card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
       }
-      const c = e.target.closest && e.target.closest('.chip');
-      if (c) {
-        if (chip && chip !== c) chip.style.transform = '';
-        if (chip !== c) { chip = c; cx = tx = 0.5; cy = ty = 0.5; }
-        const r = c.getBoundingClientRect();
-        tx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-        ty = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-        liftT = 1; chipKick();
-      }
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = null;
@@ -747,11 +721,6 @@
         document.documentElement.style.setProperty('--od-my', e.clientY + 'px');
       });
     }, { passive: true });
-    document.addEventListener('pointerout', (e) => {
-      const c = e.target.closest && e.target.closest('.chip');
-      if (c && c === chip && !c.contains(e.relatedTarget)) { liftT = 0; tx = 0.5; ty = 0.5; chipKick(); }
-    }, { passive: true });
-    document.addEventListener('pointerleave', () => { _mouse.active = false; liftT = 0; tx = 0.5; ty = 0.5; chipKick(); });
   })();
 
   // Expõe a API globalmente (como window.BgEffects)
