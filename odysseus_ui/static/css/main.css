@@ -2087,3 +2087,20 @@ canvas[id^="bg-"]{opacity:.95}
 .suggestion-chips{animation:od-pop .65s var(--od-ease) both}
 .chip{animation:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto}
 .chip:hover{animation:od-border-run 2.6s linear infinite!important;opacity:1!important;visibility:visible!important}
+
+/* Barra de scroll: fina, translucida, nas cores do tema ativo */
+:root{
+  --od-scroll-thumb:color-mix(in srgb,var(--accent) 38%,color-mix(in srgb,var(--border) 55%,transparent));
+  --od-scroll-thumb-hover:color-mix(in srgb,var(--accent) 68%,color-mix(in srgb,var(--text-secondary) 45%,transparent));
+  --od-scroll-track:color-mix(in srgb,var(--bg-primary) 14%,transparent);
+}
+*{scrollbar-width:thin;scrollbar-color:var(--od-scroll-thumb) transparent}
+::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+::-webkit-scrollbar-track{background:var(--od-scroll-track);border-radius:99px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--od-scroll-thumb),color-mix(in srgb,var(--od-scroll-thumb) 72%,transparent));border-radius:99px;border:3px solid transparent;background-clip:padding-box;min-height:44px}
+::-webkit-scrollbar-thumb:horizontal{background:linear-gradient(90deg,var(--od-scroll-thumb),color-mix(in srgb,var(--od-scroll-thumb) 72%,transparent));background-clip:padding-box;min-width:44px}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--od-scroll-thumb-hover),var(--od-scroll-thumb));border-width:2px;background-clip:padding-box}
+::-webkit-scrollbar-thumb:horizontal:hover{background:linear-gradient(90deg,var(--od-scroll-thumb-hover),var(--od-scroll-thumb));background-clip:padding-box}
+::-webkit-scrollbar-thumb:active{background:color-mix(in srgb,var(--accent) 82%,transparent);border-width:2px;background-clip:padding-box}
+::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
