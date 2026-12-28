@@ -2082,3 +2082,8 @@ canvas[id^="bg-"]{opacity:.95}
 /* Cards de sugestao: tilt suave via JS, sem salto nem borda piscando */
 .chip{transform-origin:center;backface-visibility:hidden}
 .chip::before{animation:none!important}
+
+/* Cards nunca somem: entrada no container, card sem animacao de opacidade */
+.suggestion-chips{animation:od-pop .65s var(--od-ease) both}
+.chip{animation:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto}
+.chip:hover{animation:od-border-run 2.6s linear infinite!important;opacity:1!important;visibility:visible!important}
