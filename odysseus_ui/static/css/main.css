@@ -1839,7 +1839,7 @@ button:active{transform:translateY(1px) scale(.985)}
 .chip{min-height:104px;padding:18px;text-align:left;border-radius:18px;border:1px solid var(--od-line);color:var(--text-primary);font-weight:680;line-height:1.35;background:linear-gradient(155deg,color-mix(in srgb,var(--bg-elevated) 78%,transparent),color-mix(in srgb,var(--bg-secondary) 62%,transparent));backdrop-filter:blur(16px);box-shadow:0 18px 44px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.06);animation:od-pop .65s var(--od-ease) both}
 .chip:nth-child(2){animation-delay:.05s}.chip:nth-child(3){animation-delay:.1s}.chip:nth-child(4){animation-delay:.15s}.chip:nth-child(5){animation-delay:.2s}.chip:nth-child(6){animation-delay:.25s}.chip:nth-child(7){animation-delay:.3s}.chip:nth-child(8){animation-delay:.35s}
 .chip::before{content:"✦";display:block;margin-bottom:14px;color:var(--od-cyan);font-size:17px;text-shadow:0 0 18px color-mix(in srgb,var(--od-cyan) 70%,transparent)}
-.chip:hover{transform:translateY(-5px);border-color:color-mix(in srgb,var(--accent) 58%,transparent);color:#fff;background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 26%,var(--bg-elevated)),color-mix(in srgb,var(--bg-secondary) 72%,transparent));box-shadow:var(--od-glow)}
+.chip:hover{border-color:color-mix(in srgb,var(--accent) 58%,transparent);color:#fff;background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 26%,var(--bg-elevated)),color-mix(in srgb,var(--bg-secondary) 72%,transparent));box-shadow:var(--od-glow)}
 
 /* Mensagens */
 .message-wrapper{animation:od-rise .5s var(--od-ease) both}
@@ -1972,13 +1972,13 @@ body::after{opacity:.5;
 @keyframes od-badge-glow{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent)}50%{box-shadow:0 0 26px color-mix(in srgb,var(--accent) 42%,transparent)}}
 /* Cards: spotlight seguindo o mouse, tilt 3D (JS), luz correndo na borda */
 .chip,.tool-card,.note-card,.theme-card{position:relative;transform-style:preserve-3d;will-change:transform}
-.chip{overflow:hidden;transition:transform .35s var(--od-ease),border-color .25s,box-shadow .35s,background .25s}
+.chip{overflow:hidden;transition:border-color .25s,box-shadow .35s,background .25s}
 .chip::after,.tool-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
   background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--od-cyan) 20%,transparent),transparent 65%)}
 .chip:hover::after,.tool-card:hover::after{opacity:1}
 .chip:hover{box-shadow:var(--od-glow),0 26px 60px rgba(0,0,0,.4)}
 /* Borda com luz correndo nos cards em hover e no input sempre */
-.chip:hover,.tool-card.running{border-color:transparent;
+.chip:hover,.tool-card.running{
   background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 24%,var(--bg-elevated)),color-mix(in srgb,var(--bg-secondary) 72%,transparent)) padding-box,
   conic-gradient(from var(--od-angle),transparent 0 68%,var(--od-cyan) 82%,var(--od-pink) 92%,transparent 100%) border-box;
   animation:od-border-run 2.6s linear infinite}
@@ -2078,3 +2078,7 @@ button,#new-chat-btn,.chip,.theme-tab,.bg-effect-btn,.history-session,.tool-pill
 canvas[id^="bg-"]{opacity:.95}
 #main{position:relative;z-index:1}
 @media(max-width:768px){#header-title .app-icon.cassi-logo svg{width:104px;height:32px}}
+
+/* Cards de sugestao: tilt suave via JS, sem salto nem borda piscando */
+.chip{transform-origin:center;backface-visibility:hidden}
+.chip::before{animation:none!important}
