@@ -2111,3 +2111,8 @@ canvas[id^="bg-"]{opacity:.95}
 #header-title .app-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border:0;border-radius:0;background:none;box-shadow:none;animation:none;overflow:visible}
 #header-title .app-icon svg{display:block;animation:none}
 #doc-toggle-btn{margin-left:auto}
+
+/* Painel de temas inteiro na tela, um pouco mais para cima, sem corte */
+@keyframes od-theme-in{from{opacity:0;transform:translate(-50%,-52%) scale(.97)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+#theme-popup{top:46%;left:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:min(92dvh,760px);overflow-y:auto;overscroll-behavior:contain;animation:od-theme-in .35s var(--od-ease) both}
+@media(max-width:768px){#theme-popup{top:45%;width:94vw;max-height:92dvh;padding:14px}}

@@ -540,7 +540,7 @@ function initThemeUI() {
           popup.classList.remove('hidden');
           // Reset position to center
           popup.style.left = '50%';
-          popup.style.top = '50%';
+          popup.style.top = '46%';
           popup.style.transform = 'translate(-50%, -50%)';
           initThemeUI();
         } else {
