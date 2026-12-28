@@ -125,6 +125,24 @@ const THEMES = {
     textMuted: '#e8a0b8', accent: '#ff6b9d', accentHover: '#ff8cb8',
     userBubbleBg: '#ffd5e5', userBubbleBorder: '#ffaac8'
   },
+  preto: {
+    bgPrimary: '#0a0a0a', bgSecondary: '#111111', bgElevated: '#1a1a1a',
+    border: '#2a2a2a', textPrimary: '#f5f5f5', textSecondary: '#b5b5b5',
+    textMuted: '#737373', accent: '#f5f5f5', accentHover: '#d4d4d4',
+    userBubbleBg: '#1f1f1f', userBubbleBorder: '#333333'
+  },
+  branco: {
+    bgPrimary: '#ffffff', bgSecondary: '#fafafa', bgElevated: '#f0f0f0',
+    border: '#e0e0e0', textPrimary: '#111111', textSecondary: '#4d4d4d',
+    textMuted: '#8a8a8a', accent: '#111111', accentHover: '#333333',
+    userBubbleBg: '#f0f0f0', userBubbleBorder: '#d9d9d9'
+  },
+  'preto absoluto': {
+    bgPrimary: '#000000', bgSecondary: '#000000', bgElevated: '#050505',
+    border: '#1a1a1a', textPrimary: '#ffffff', textSecondary: '#c9c9c9',
+    textMuted: '#7a7a7a', accent: '#ffffff', accentHover: '#d9d9d9',
+    userBubbleBg: '#0a0a0a', userBubbleBorder: '#262626'
+  },
 };
 
 const DEFAULT_THEME = 'dark';
