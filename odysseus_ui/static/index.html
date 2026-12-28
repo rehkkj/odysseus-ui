@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Oswald:wght@300;400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/odysseus/static/css/main.css?v=14" />
+  <link rel="stylesheet" href="/odysseus/static/css/main.css?v=15" />
   <link rel="stylesheet" href="/odysseus/static/css/memory.css?v=2" />
   <link rel="stylesheet" href="/odysseus/static/css/bg-effects.css?v=3" />
   <link rel="stylesheet" href="/odysseus/static/css/doc-panel.css?v=3" />
@@ -84,16 +84,20 @@
         </svg>
       </button>
       <div id="header-title">
-        <span class="app-icon cassi-logo" role="img" aria-label="CASSI">
-          <svg width="132" height="40" viewBox="0 0 150 46" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <defs><clipPath id="cassiSun"><circle cx="136" cy="11" r="9.5"/></clipPath></defs>
-            <text x="0" y="38" font-family="Inter, Arial, sans-serif" font-size="36" font-weight="800" letter-spacing="1.5" fill="#2f7fd0">CASSI</text>
-            <circle cx="136" cy="11" r="9.5" fill="#ffc400"/>
-            <g clip-path="url(#cassiSun)" stroke="#ffffff" stroke-width="2.4">
-              <line x1="128" y1="22" x2="142" y2="8"/><line x1="133" y1="24" x2="147" y2="10"/><line x1="123" y1="20" x2="137" y2="6"/>
-            </g>
+        <span class="app-icon" role="img" aria-label="CASSI">
+          <svg width="24" height="24" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="solDiag" x1="100%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#FFA500" stop-opacity="0"/>
+                <stop offset="45%" stop-color="#FFA500" stop-opacity="0"/>
+                <stop offset="75%" stop-color="#FFB800" stop-opacity="1"/>
+                <stop offset="100%" stop-color="#FFD93D" stop-opacity="1"/>
+              </linearGradient>
+            </defs>
+            <circle cx="150" cy="230" r="100" fill="url(#solDiag)"/>
           </svg>
         </span>
+        <span> Multi-Modal — Copiloto de Riscos</span>
       </div>
       <button id="doc-toggle-btn" class="icon-btn" title="Documentos — abrir painel de documentos editáveis">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -307,6 +311,26 @@
             <span class="bg-effect-icon">★</span>
             <span>Faíscas</span>
           </button>
+          <button class="bg-effect-btn" data-effect="nebulosa" title="Nebulosa viva: profundidade, órbitas, ondas e estrelas cadentes">
+            <span class="bg-effect-icon">◉</span>
+            <span>Nebulosa Viva</span>
+          </button>
+          <button class="bg-effect-btn" data-effect="aurora" title="Fitas de luz ondulando">
+            <span class="bg-effect-icon">≋</span>
+            <span>Aurora</span>
+          </button>
+          <button class="bg-effect-btn" data-effect="orbitas" title="Anéis orbitais com planetas">
+            <span class="bg-effect-icon">◎</span>
+            <span>Órbitas</span>
+          </button>
+          <button class="bg-effect-btn" data-effect="circuito" title="Grade com pulsos de energia">
+            <span class="bg-effect-icon">⌗</span>
+            <span>Circuito</span>
+          </button>
+          <button class="bg-effect-btn" data-effect="vagalumes" title="Luzes quentes vagando">
+            <span class="bg-effect-icon">✧</span>
+            <span>Vagalumes</span>
+          </button>
         </div>
       </div>
     </div>
@@ -351,7 +375,7 @@
   <script src="/odysseus/static/js/memory.js?v=1"></script>
   <script src="/odysseus/static/js/theme.js?v=3"></script>
   <!-- bg-effects carrega ANTES para que BgEffects já exista quando o app inicializar -->
-  <script src="/odysseus/static/js/bg-effects.js?v=6"></script>
+  <script src="/odysseus/static/js/bg-effects.js?v=7"></script>
   <script src="/odysseus/static/js/config.js?v=1"></script>
   <script src="/odysseus/static/js/state.js?v=3"></script>
   <script src="/odysseus/static/js/utils.js?v=1"></script>

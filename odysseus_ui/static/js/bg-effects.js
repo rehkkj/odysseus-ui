@@ -4,7 +4,7 @@
  * Adaptado do Odysseus UI. Standalone (sem imports).
  *
  * API pública:
- *   BgEffects.start(name)  — inicia o efeito ('none'|'constellations'|'rain'|'perlin'|'sparkles')
+ *   BgEffects.start(name)  — inicia o efeito ('none'|'constellations'|'rain'|'perlin'|'sparkles'|'nebulosa'|'aurora'|'orbitas'|'circuito'|'vagalumes')
  *   BgEffects.stop()       — para o efeito atual
  *   BgEffects.current      — nome do efeito ativo
  *
@@ -58,8 +58,8 @@
   const _mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false };
   const _reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function _initConstellations() {
-    const canvas = _makeCanvas('bg-constellations');
+  function _initNebulosa() {
+    const canvas = _makeCanvas('bg-nebulosa');
     const ctx = canvas.getContext('2d');
     const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
     const mobile = window.innerWidth < 768;
@@ -93,7 +93,7 @@
     window.addEventListener('resize', _ro);
 
     function draw() {
-      if (!document.getElementById('bg-constellations')) {
+      if (!document.getElementById('bg-nebulosa')) {
         window.removeEventListener('resize', _ro);
         return;
       }
@@ -432,18 +432,114 @@
     draw();
   }
 
+
+  // ── Novos tipos selecionáveis (originais preservados acima) ──
+  function _canvasSetup(id){
+    const canvas=_makeCanvas(id),ctx=canvas.getContext('2d');
+    const dpr=Math.min(window.devicePixelRatio||1,1.75);let W,H;
+    const resize=()=>{W=window.innerWidth;H=window.innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};
+    resize();window.addEventListener('resize',resize);
+    const alive=()=>{if(document.getElementById(id))return true;window.removeEventListener('resize',resize);return false;};
+    return{canvas,ctx,get W(){return W},get H(){return H},alive,mobile:window.innerWidth<768};
+  }
+  const _pal=['#9a7bff','#39d5e8','#e05cff','#ffc400','#7cf2c0'];
+
+  // Constelações originais: pontos flutuantes conectados, simples
+  function _initConstellations(){
+    const c=_canvasSetup('bg-constellations'),ctx=c.ctx;let t=0;
+    const N=c.mobile?55:95,D=c.mobile?110:140;
+    let pts=Array.from({length:N},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:1+Math.random()*1.6}));
+    (function draw(){if(!c.alive())return;requestAnimationFrame(draw);t+=.016;ctx.clearRect(0,0,c.W,c.H);
+      const col=_getEffectColor();
+      for(const p of pts){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>c.W)p.vx*=-1;if(p.y<0||p.y>c.H)p.vy*=-1;}
+      ctx.lineWidth=.6;
+      for(let i=0;i<pts.length;i++){for(let j=i+1;j<pts.length;j++){const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.hypot(dx,dy);
+        if(d<D){ctx.strokeStyle=col;ctx.globalAlpha=(1-d/D)*.35;ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.stroke();}}
+        ctx.fillStyle=col;ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(pts[i].x,pts[i].y,pts[i].r,0,7);ctx.fill();}
+      ctx.globalAlpha=1;})();
+  }
+
+  // Aurora: fitas de luz ondulando
+  function _initAurora(){
+    const c=_canvasSetup('bg-aurora'),ctx=c.ctx;let t=0;
+    (function draw(){if(!c.alive())return;requestAnimationFrame(draw);t+=.008;ctx.clearRect(0,0,c.W,c.H);
+      ctx.globalCompositeOperation='lighter';
+      for(let k=0;k<4;k++){const base=c.H*(.18+k*.17),amp=46+k*22;
+        const g=ctx.createLinearGradient(0,base-amp*2,0,base+amp*2);
+        g.addColorStop(0,'transparent');g.addColorStop(.5,_pal[k%_pal.length]);g.addColorStop(1,'transparent');
+        ctx.fillStyle=g;ctx.globalAlpha=.13+.05*Math.sin(t*2+k);ctx.beginPath();ctx.moveTo(-40,c.H);
+        for(let x=-40;x<=c.W+40;x+=26){const y=base+Math.sin(x*.004+t*2+k*1.7)*amp+Math.sin(x*.011-t*3+k)*amp*.35;ctx.lineTo(x,y);}
+        ctx.lineTo(c.W+40,c.H);ctx.closePath();ctx.fill();}
+      ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;})();
+  }
+
+  // Órbitas: anéis inclinados com planetas e núcleo pulsante
+  function _initOrbitas(){
+    const c=_canvasSetup('bg-orbitas'),ctx=c.ctx;let t=0;
+    (function draw(){if(!c.alive())return;requestAnimationFrame(draw);t+=.016;ctx.clearRect(0,0,c.W,c.H);
+      const cx=c.W*.5,cy=c.H*.46,R=Math.min(c.W,c.H);
+      const core=ctx.createRadialGradient(cx,cy,0,cx,cy,R*.16);
+      core.addColorStop(0,'rgba(255,255,255,.85)');core.addColorStop(.35,_pal[0]);core.addColorStop(1,'transparent');
+      ctx.fillStyle=core;ctx.globalAlpha=.5+.16*Math.sin(t*2);ctx.beginPath();ctx.arc(cx,cy,R*.16,0,7);ctx.fill();
+      for(let i=0;i<5;i++){const rr=R*(.14+i*.085),tilt=.34+i*.05,rot=t*(.05+i*.018)*(i%2?-1:1)+i;
+        ctx.save();ctx.translate(cx,cy);ctx.rotate(-.35+i*.12);ctx.scale(1,tilt);
+        ctx.strokeStyle=_pal[i%_pal.length];ctx.globalAlpha=.34;ctx.lineWidth=1.2;ctx.setLineDash([4,10]);ctx.lineDashOffset=-t*30*(i+1);
+        ctx.beginPath();ctx.arc(0,0,rr,0,7);ctx.stroke();ctx.setLineDash([]);
+        for(let j=0;j<2;j++){const a=rot*3+j*Math.PI;ctx.globalAlpha=.95;ctx.fillStyle=_pal[(i+j+1)%_pal.length];
+          ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=16;ctx.beginPath();ctx.arc(Math.cos(a)*rr,Math.sin(a)*rr,3-j,0,7);ctx.fill();}
+        ctx.restore();}
+      ctx.shadowBlur=0;ctx.globalAlpha=1;})();
+  }
+
+  // Circuito: grade com pulsos viajando pelas linhas
+  function _initCircuito(){
+    const c=_canvasSetup('bg-circuito'),ctx=c.ctx;let t=0;const G=72;
+    let pulses=Array.from({length:c.mobile?14:26},()=>({h:Math.random()<.5,l:Math.floor(Math.random()*24),p:Math.random(),v:.0015+Math.random()*.003,col:_pal[Math.floor(Math.random()*_pal.length)]}));
+    (function draw(){if(!c.alive())return;requestAnimationFrame(draw);t+=.016;ctx.clearRect(0,0,c.W,c.H);
+      ctx.strokeStyle=_getEffectColor();ctx.globalAlpha=.09;ctx.lineWidth=1;ctx.beginPath();
+      for(let x=0;x<=c.W;x+=G){ctx.moveTo(x,0);ctx.lineTo(x,c.H);}
+      for(let y=0;y<=c.H;y+=G){ctx.moveTo(0,y);ctx.lineTo(c.W,y);}
+      ctx.stroke();
+      for(const pu of pulses){pu.p+=pu.v;if(pu.p>1.1){pu.p=-.1;pu.h=Math.random()<.5;pu.l=Math.floor(Math.random()*24);}
+        const x=pu.h?pu.p*c.W:(pu.l*G)%c.W, y=pu.h?(pu.l*G)%c.H:pu.p*c.H;
+        const g=ctx.createRadialGradient(x,y,0,x,y,26);g.addColorStop(0,pu.col);g.addColorStop(1,'transparent');
+        ctx.fillStyle=g;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(x,y,26,0,7);ctx.fill();
+        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill();}
+      ctx.globalAlpha=1;})();
+  }
+
+  // Vagalumes: luzes quentes vagando e piscando
+  function _initVagalumes(){
+    const c=_canvasSetup('bg-vagalumes'),ctx=c.ctx;let t=0;
+    let bugs=Array.from({length:c.mobile?36:64},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,a:Math.random()*7,ph:Math.random()*7,r:1.4+Math.random()*2.2,col:Math.random()<.7?'#ffd93d':'#7cf2c0'}));
+    (function draw(){if(!c.alive())return;requestAnimationFrame(draw);t+=.016;ctx.clearRect(0,0,c.W,c.H);
+      ctx.globalCompositeOperation='lighter';
+      for(const b of bugs){b.a+=(Math.random()-.5)*.06;b.x+=Math.cos(b.a)*.45;b.y+=Math.sin(b.a)*.45-.12;
+        if(b.x<-20)b.x=c.W+20;if(b.x>c.W+20)b.x=-20;if(b.y<-20)b.y=c.H+20;if(b.y>c.H+20)b.y=-20;
+        const glow=Math.max(0,Math.sin(t*1.8+b.ph));if(glow<.05)continue;
+        const g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r*9);g.addColorStop(0,b.col);g.addColorStop(1,'transparent');
+        ctx.fillStyle=g;ctx.globalAlpha=glow*.75;ctx.beginPath();ctx.arc(b.x,b.y,b.r*9,0,7);ctx.fill();
+        ctx.fillStyle='#fffbe8';ctx.globalAlpha=glow;ctx.beginPath();ctx.arc(b.x,b.y,b.r*.7,0,7);ctx.fill();}
+      ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;})();
+  }
+
   // ──────────────────────────────────────────────────────────────────────────
   // API PÚBLICA
   // ──────────────────────────────────────────────────────────────────────────
 
   const LS_KEY     = 'copilot-bg-effect-v2';
-  const CANVAS_IDS = ['bg-constellations', 'bg-rain', 'bg-perlin', 'bg-sparkles'];
+  const CANVAS_IDS = ['bg-constellations', 'bg-rain', 'bg-perlin', 'bg-sparkles', 'bg-nebulosa', 'bg-aurora', 'bg-orbitas', 'bg-circuito', 'bg-vagalumes'];
 
   const _initFns = {
     constellations: _initConstellations,
     rain:           _initRain,
     perlin:         _initPerlinFlow,
     sparkles:       _initSparkles,
+    nebulosa:       _initNebulosa,
+    aurora:         _initAurora,
+    orbitas:        _initOrbitas,
+    circuito:       _initCircuito,
+    vagalumes:      _initVagalumes,
   };
 
   const BgEffects = {
@@ -460,7 +556,7 @@
 
     /**
      * Inicia o efeito pelo nome.
-     * @param {string} name — 'none'|'constellations'|'rain'|'perlin'|'sparkles'
+     * @param {string} name — 'none'|'constellations'|'rain'|'perlin'|'sparkles'|'nebulosa'|'aurora'|'orbitas'|'circuito'|'vagalumes'
      * @param {boolean} [persist=true] — salvar em localStorage
      */
     start(name, persist = true) {
@@ -476,7 +572,7 @@
       const saved = localStorage.getItem(LS_KEY);
       if (saved) return saved;
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'none';
-      return 'constellations';
+      return 'nebulosa';
     },
   };
 
