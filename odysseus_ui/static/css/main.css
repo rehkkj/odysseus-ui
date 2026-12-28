@@ -2106,8 +2106,8 @@ canvas[id^="bg-"]{opacity:1} /* efeito ligado = aparência original, sem esmaece
 /* Sol da CASSI sozinho no lugar do icone, estatico e centralizado;
    botoes do header de volta a direita, titulo ocupando o meio */
 #header-title{position:static;transform:none;flex:1;display:flex;align-items:center;justify-content:flex-start;gap:8px;pointer-events:auto;z-index:auto;min-width:0}
-#header-title .app-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border:0;border-radius:0;background:none;box-shadow:none;animation:none;overflow:visible}
-#header-title .app-icon svg{display:block;animation:none}
+#header-title .app-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:0;border-radius:0;background:none;box-shadow:none;animation:none;overflow:visible}
+#header-title .app-icon svg{display:block;width:30px;height:30px;animation:none}
 #doc-toggle-btn{margin-left:auto}
 
 /* Painel de temas inteiro na tela, um pouco mais para cima, sem corte */
@@ -2307,7 +2307,8 @@ canvas[id^="bg-"]{opacity:1} /* idem: Fluxo/neon opcionais com força original *
 @media(max-width:768px){
   #main-header{padding:0 8px;gap:2px}
   #main-header .icon-btn{width:36px;height:36px;flex-basis:36px}
-  #header-title .app-icon{width:32px;height:32px;flex-basis:32px}
+  #header-title .app-icon{width:34px;height:34px;flex-basis:34px}
+  #header-title .app-icon svg{width:27px;height:27px}
 }
 
 /* Cards de resposta rápida: sem animação, só hover estático e discreto. */
@@ -2382,13 +2383,16 @@ canvas[id^="bg-"]{opacity:1} /* idem: Fluxo/neon opcionais com força original *
 @media(max-width:768px){.retry-btn{min-height:40px;margin-left:0}}
 
 /* =============================================================================
-   EFEITOS NEON — botões e textos (2026-12-28, pedido do Rennan)
-   Restaura o brilho neon que a interface tinha antes da rodada minimalista:
-   botões com gradiente e glow, títulos/textos de destaque brilhando, bordas
-   luminosas e hover acendendo. Tudo na cor do tema ativo (variáveis CSS),
-   então trocar o tema muda o brilho na hora. Opcional: liga/desliga em
-   Tema → Efeitos Neon (classe html.neon-ui, padrão ligado). Desligado,
-   volta o visual simples. Efeitos de fundo são separados (Animação de Fundo).
+   EFEITOS NEON DA SEGUNDA VERSÃO (v2 "Nebulosa Viva", 2026-12-28) — OPCIONAL
+   Reproduz fielmente o visual neon da v2: luz ambiente aurora + grade
+   luminosa + vinheta, vidro fosco, gradientes com brilho em botões/textos,
+   bordas com luz correndo, halo do título, sheen, entradas animadas.
+   Liga/desliga em Tema → Efeitos Neon (classe html.neon-ui, padrão ligado,
+   escolha salva). Desligado volta o visual simples/minimalista. Cores sempre
+   derivadas do tema ativo (--accent/--od-cyan/--od-pink do tema), então
+   trocar o tema muda o neon na hora, sem cor fixa vazando. Efeitos de fundo
+   continuam separados em Animação de Fundo. Sol da CASSI fica estático,
+   inteiro e sem caixa, com neon ligado ou desligado.
    ============================================================================= */
 /* Interruptor na janela de temas */
 .neon-ui-toggle{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;
@@ -2409,79 +2413,298 @@ canvas[id^="bg-"]{opacity:1} /* idem: Fluxo/neon opcionais com força original *
 .neon-ui-toggle[aria-checked="true"] .neon-ui-state{color:var(--accent-hover);
   text-shadow:0 0 12px color-mix(in srgb,var(--accent) 70%,transparent)}
 
-/* Botões principais e de destaque: gradiente + glow como antes */
-html.neon-ui #new-chat-btn,html.neon-ui .icon-btn.send,html.neon-ui .theme-tab.active,
-html.neon-ui .notes-new-btn,html.neon-ui .nf-btn-primary,
-html.neon-ui #notes-toggle-btn.active,html.neon-ui #memory-toggle-btn.active,
-html.neon-ui .mem-cat-pill.active,html.neon-ui .tool-panel-badge,html.neon-ui .user-avatar{
-  background:linear-gradient(120deg,var(--accent),color-mix(in srgb,var(--od-pink) 45%,var(--accent)) 55%,color-mix(in srgb,var(--od-cyan) 50%,var(--accent)));
-  border:1px solid color-mix(in srgb,var(--accent-hover) 55%,transparent);
-  box-shadow:0 12px 32px color-mix(in srgb,var(--accent) 38%,transparent),0 0 18px color-mix(in srgb,var(--accent) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.28);
-  text-shadow:0 0 10px color-mix(in srgb,var(--accent-hover) 65%,transparent)}
-html.neon-ui #new-chat-btn:hover,html.neon-ui .icon-btn.send:hover:not(:disabled),
-html.neon-ui .notes-new-btn:hover,html.neon-ui .nf-btn-primary:hover{
-  background:linear-gradient(120deg,var(--accent-hover),color-mix(in srgb,var(--od-pink) 45%,var(--accent-hover)) 55%,color-mix(in srgb,var(--od-cyan) 50%,var(--accent-hover)));
-  box-shadow:0 16px 42px color-mix(in srgb,var(--accent) 50%,transparent),0 0 26px color-mix(in srgb,var(--accent) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
-html.neon-ui .icon-btn.send{position:relative;overflow:hidden}
-html.neon-ui .icon-btn.send::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);
-  transform:translateX(-130%);transition:transform .55s ease}
-html.neon-ui .icon-btn.send:hover::after{transform:translateX(130%)}
-html.neon-ui .stop-btn{box-shadow:0 12px 32px color-mix(in srgb,var(--danger) 40%,transparent),0 0 18px color-mix(in srgb,var(--danger) 40%,transparent)}
+/* Variáveis e luz ambiente da v2 */
+html.neon-ui{
+  --od-glass:color-mix(in srgb,var(--bg-secondary) 72%,transparent);
+  --od-glass-strong:color-mix(in srgb,var(--bg-elevated) 82%,transparent);
+  --od-line:color-mix(in srgb,var(--border) 72%,transparent);
+  --od-glow:0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent),0 18px 50px rgba(0,0,0,.42),0 0 42px color-mix(in srgb,var(--accent) 16%,transparent);
+  --od-shadow:0 24px 70px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.06);
+  --od-ease:cubic-bezier(.22,1,.36,1);
+  background:
+    radial-gradient(1100px 620px at 82% -10%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 62%),
+    radial-gradient(900px 560px at -10% 105%,color-mix(in srgb,var(--od-cyan) 13%,transparent),transparent 60%),
+    radial-gradient(700px 420px at 55% 115%,color-mix(in srgb,var(--od-pink) 9%,transparent),transparent 65%),
+    var(--bg-primary)}
+html.neon-ui body{background:transparent}
+html.neon-ui body::before{content:""!important;display:block!important;position:fixed;inset:-30%;z-index:-2;pointer-events:none;
+  opacity:.85;filter:blur(30px) saturate(1.25);
+  background:
+    radial-gradient(38% 30% at 82% 8%,color-mix(in srgb,var(--accent) 34%,transparent),transparent 70%),
+    radial-gradient(34% 28% at 8% 90%,color-mix(in srgb,var(--od-cyan) 24%,transparent),transparent 70%),
+    radial-gradient(30% 26% at 55% 115%,color-mix(in srgb,var(--od-pink) 20%,transparent),transparent 70%),
+    radial-gradient(26% 22% at 18% 18%,color-mix(in srgb,var(--od-violet) 22%,transparent),transparent 70%);
+  animation:od-aurora2 16s ease-in-out infinite alternate!important;transform:translate3d(0,0,0)}
+html.neon-ui body::after{content:""!important;display:block!important;position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background:
+    radial-gradient(520px 520px at 50vw 30vh,color-mix(in srgb,var(--accent) 15%,transparent),transparent 65%),
+    radial-gradient(120% 90% at 50% 42%,transparent 52%,rgba(2,3,10,.55) 100%),
+    linear-gradient(color-mix(in srgb,var(--border) 42%,transparent) 1px,transparent 1px),
+    linear-gradient(90deg,color-mix(in srgb,var(--border) 42%,transparent) 1px,transparent 1px);
+  background-size:auto,auto,72px 72px,72px 72px;mask-image:none;
+  animation:od-vignette 9s ease-in-out infinite alternate!important}
+@keyframes od-aurora2{0%{transform:translate3d(-3%,-2%,0) rotate(-2deg) scale(1)}50%{transform:translate3d(2%,3%,0) rotate(2deg) scale(1.1)}100%{transform:translate3d(4%,-3%,0) rotate(-1deg) scale(1.05)}}
+@keyframes od-vignette{from{opacity:.42}to{opacity:.58}}
+@keyframes od-badge-glow{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent)}50%{box-shadow:0 0 26px color-mix(in srgb,var(--accent) 42%,transparent)}}
+@keyframes od-halo-spin{from{transform:translateX(-50%) rotate(0)}to{transform:translateX(-50%) rotate(360deg)}}
+@keyframes od-title-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes od-spark-spin{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(90deg) scale(1.25)}}
+@keyframes od-scan{from{background-position:0 -220px}to{background-position:0 120%}}
+@keyframes od-sheen{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+@keyframes od-msg-in{from{opacity:0;transform:translateY(18px) scale(.99);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes od-dot-pulse{0%,100%{transform:scale(1);box-shadow:0 0 8px color-mix(in srgb,var(--accent) 60%,transparent)}50%{transform:scale(1.45);box-shadow:0 0 18px color-mix(in srgb,var(--od-cyan) 80%,transparent)}}
+@keyframes od-cursor-glow{0%,100%{box-shadow:0 0 10px color-mix(in srgb,var(--accent) 70%,transparent)}50%{box-shadow:0 0 26px color-mix(in srgb,var(--od-cyan) 90%,transparent)}}
+@keyframes od-panel-in{from{opacity:0;transform:translateX(34px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+@keyframes od-modal-in{from{opacity:0;transform:translateY(22px) scale(.96);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+@keyframes od-chip-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+html.neon-ui ::selection{background:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--on-accent)}
+html.neon-ui button{transition:transform .18s var(--od-ease),background .18s,color .18s,border-color .18s,box-shadow .18s,opacity .18s}
+html.neon-ui button:active{transform:translateY(1px) scale(.985)}
+html.neon-ui :focus-visible{outline:2px solid color-mix(in srgb,var(--od-cyan) 80%,var(--text-primary));outline-offset:2px}
 
-/* Botões comuns acendem no hover */
-html.neon-ui .icon-btn:hover{color:var(--accent-hover);background:color-mix(in srgb,var(--accent) 14%,var(--bg-elevated));
-  box-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
-html.neon-ui .feedback-btn:hover,html.neon-ui .feedback-submit:hover,html.neon-ui .retry-btn:hover,
-html.neon-ui .tool-pill:hover{color:var(--accent-hover);border-color:color-mix(in srgb,var(--accent) 55%,transparent);
-  box-shadow:0 0 14px color-mix(in srgb,var(--accent) 35%,transparent)}
-html.neon-ui .bg-effect-btn.active{border-color:color-mix(in srgb,var(--accent) 65%,transparent);color:var(--accent-hover);
-  box-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent),inset 0 0 12px color-mix(in srgb,var(--accent) 18%,transparent)}
-html.neon-ui .theme-swatch.active{border-color:var(--accent);
-  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 50%,transparent),0 0 22px color-mix(in srgb,var(--accent) 45%,transparent)}
+/* Sidebar de vidro + varredura de luz */
+html.neon-ui #sidebar{background:linear-gradient(180deg,color-mix(in srgb,var(--bg-secondary) 88%,transparent),color-mix(in srgb,var(--bg-primary) 92%,transparent));backdrop-filter:blur(22px) saturate(1.25);border-right:1px solid var(--od-line);box-shadow:24px 0 60px rgba(0,0,0,.28)}
+html.neon-ui #sidebar::before{content:""!important;display:block!important;position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--accent) 12%,transparent),transparent);
+  background-size:100% 220px;background-repeat:no-repeat;animation:od-scan 7s linear infinite!important}
+html.neon-ui #sidebar::after{content:""!important;display:block!important;position:absolute;top:0;right:-1px;width:1px;height:100%;
+  background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--accent) 65%,transparent),color-mix(in srgb,var(--od-cyan) 45%,transparent),transparent);opacity:.7;pointer-events:none}
+html.neon-ui #sidebar-header{border-bottom:0;background:transparent}
+html.neon-ui #new-chat-btn{position:relative;overflow:hidden;justify-content:center;
+  border:1px solid color-mix(in srgb,var(--accent-hover) 55%,transparent);border-radius:14px;
+  background:linear-gradient(120deg,var(--accent),color-mix(in srgb,var(--od-pink) 58%,var(--accent)) 55%,color-mix(in srgb,var(--od-cyan) 55%,var(--accent)));
+  background-size:200% 100%;box-shadow:0 12px 32px color-mix(in srgb,var(--accent) 34%,transparent),inset 0 1px 0 rgba(255,255,255,.28);
+  animation:od-shimmer 4.5s linear infinite}
+html.neon-ui #new-chat-btn:hover{background-position:100% 50%;transform:translateY(-1px);
+  box-shadow:0 16px 40px color-mix(in srgb,var(--accent) 44%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
+html.neon-ui #new-chat-btn::after{content:""!important;position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);
+  transform:translateX(-120%);animation:od-sheen 3.8s ease-in-out infinite!important}
+html.neon-ui #new-chat-btn svg{transition:transform .3s var(--od-ease)}
+html.neon-ui #new-chat-btn:hover svg{transform:rotate(90deg)}
+html.neon-ui #history-search{border-radius:12px;background:color-mix(in srgb,var(--bg-elevated) 72%,transparent);border:1px solid var(--od-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);transition:border-color .2s,box-shadow .2s,background .2s}
+html.neon-ui #history-search:focus{border-color:color-mix(in srgb,var(--accent) 70%,transparent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent),0 10px 28px rgba(0,0,0,.25)}
+html.neon-ui .history-session{position:relative;border:1px solid transparent;border-radius:12px;animation:od-rise .45s var(--od-ease) both;
+  transition:transform .2s var(--od-ease),background .2s,color .2s,border-color .2s,box-shadow .2s}
+html.neon-ui .history-session:hover{transform:translateX(3px);background:color-mix(in srgb,var(--bg-elevated) 76%,transparent);border-color:var(--od-line);
+  box-shadow:0 12px 30px rgba(0,0,0,.3),inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent)}
+html.neon-ui .history-session.active{background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 24%,transparent),color-mix(in srgb,var(--bg-elevated) 78%,transparent));
+  border-color:color-mix(in srgb,var(--accent) 42%,transparent);box-shadow:0 10px 28px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06)}
+html.neon-ui .history-session.active::before{height:22px;border-radius:99px;background:linear-gradient(180deg,var(--od-cyan),var(--accent));
+  box-shadow:0 0 14px color-mix(in srgb,var(--accent) 70%,transparent)}
 
-/* Títulos e textos de destaque brilhando */
-html.neon-ui .empty-state h2{
+/* Header de vidro + linha de energia; sol inteiro, sem caixa, estático */
+html.neon-ui #main{background:transparent}
+html.neon-ui #main-header{background:linear-gradient(180deg,color-mix(in srgb,var(--bg-secondary) 78%,transparent),color-mix(in srgb,var(--bg-secondary) 58%,transparent));
+  backdrop-filter:blur(20px) saturate(1.3);border-bottom:1px solid var(--od-line);box-shadow:0 16px 44px rgba(0,0,0,.22)}
+html.neon-ui #main-header::after{content:""!important;display:block!important;position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,var(--od-cyan),var(--accent),var(--od-pink),transparent);
+  background-size:200% 100%;animation:od-shimmer 5s linear infinite!important;opacity:.9}
+html.neon-ui #header-title{color:var(--text-primary);text-shadow:0 0 14px color-mix(in srgb,var(--accent) 45%,transparent)}
+html.neon-ui .icon-btn{border:1px solid transparent;border-radius:12px}
+html.neon-ui .icon-btn:hover{color:var(--text-primary);background:color-mix(in srgb,var(--bg-elevated) 82%,transparent);border-color:var(--od-line);
+  transform:translateY(-1px);box-shadow:0 10px 24px rgba(0,0,0,.26),0 0 16px color-mix(in srgb,var(--accent) 32%,transparent)}
+html.neon-ui .icon-btn svg{transition:transform .25s var(--od-ease)}
+html.neon-ui .icon-btn:hover svg{transform:scale(1.08)}
+html.neon-ui #notes-toggle-btn.active,html.neon-ui #memory-toggle-btn.active,html.neon-ui .mem-cat-pill.active{
+  color:var(--on-accent);background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--od-cyan) 45%,var(--accent)));
+  border-color:transparent;box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 38%,transparent)}
+html.neon-ui #user-badge{border:1px solid var(--od-line);background:color-mix(in srgb,var(--bg-elevated) 74%,transparent);
+  backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+html.neon-ui .user-avatar{background:linear-gradient(135deg,var(--accent),var(--od-cyan));
+  box-shadow:0 0 14px color-mix(in srgb,var(--accent) 55%,transparent)}
+
+/* Hero: halo orbital, título brilhando e flutuando, selo com glow */
+html.neon-ui .empty-state{animation:od-rise .7s var(--od-ease) both}
+html.neon-ui .empty-state::before{content:""!important;display:block!important;position:absolute;width:min(680px,92vw);aspect-ratio:1;border-radius:50%;
+  top:2%;left:50%;transform:translateX(-50%);pointer-events:none;
+  background:conic-gradient(from 210deg,transparent,color-mix(in srgb,var(--accent) 34%,transparent),transparent 34%,color-mix(in srgb,var(--od-cyan) 26%,transparent),transparent 68%);
+  filter:blur(38px);opacity:.95;animation:od-halo-spin 26s linear infinite!important}
+html.neon-ui .empty-state::after{border:1px solid color-mix(in srgb,var(--accent) 38%,transparent);
+  background:color-mix(in srgb,var(--bg-elevated) 62%,transparent);backdrop-filter:blur(14px);
+  animation:od-pop .7s var(--od-ease) both,od-badge-glow 3.2s ease-in-out infinite}
+html.neon-ui .empty-state h2{position:relative;
   background:linear-gradient(100deg,var(--text-primary) 20%,color-mix(in srgb,var(--accent-hover) 82%,white) 48%,var(--od-cyan) 72%,var(--text-primary));
   background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 8px 34px color-mix(in srgb,var(--accent) 40%,transparent));
-  animation:od-shimmer 7s linear infinite}
-html.neon-ui #header-title{color:var(--text-primary);
-  text-shadow:0 0 14px color-mix(in srgb,var(--accent) 55%,transparent)}
-html.neon-ui .message-bubble a{color:var(--accent-hover);
-  text-shadow:0 0 10px color-mix(in srgb,var(--accent) 55%,transparent)}
+  filter:drop-shadow(0 10px 42px color-mix(in srgb,var(--accent) 34%,transparent));
+  animation:od-shimmer 5.5s linear infinite,od-title-float 7s ease-in-out infinite}
+html.neon-ui .empty-state p{position:relative;animation:od-rise .8s .15s var(--od-ease) both}
+html.neon-ui .suggestion-chips{animation:od-pop .65s var(--od-ease) both}
+html.neon-ui .chip{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--od-line);color:var(--text-primary);
+  background:linear-gradient(155deg,color-mix(in srgb,var(--bg-elevated) 78%,transparent),color-mix(in srgb,var(--bg-secondary) 62%,transparent));
+  backdrop-filter:blur(16px);box-shadow:0 18px 44px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.06);
+  animation:od-pop .65s var(--od-ease) both!important;transition:transform .35s var(--od-ease),border-color .25s,box-shadow .35s,background .25s}
+html.neon-ui .chip::before{color:var(--od-cyan);text-shadow:0 0 18px color-mix(in srgb,var(--od-cyan) 70%,transparent);
+  animation:od-spark-spin 6s ease-in-out infinite!important}
+html.neon-ui .chip::after{content:""!important;position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--od-cyan) 20%,transparent),transparent 65%)}
+html.neon-ui .chip:hover::after{opacity:1}
+html.neon-ui .chip:hover{transform:translateY(-5px);border-color:transparent;color:var(--text-primary);
+  background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 24%,var(--bg-elevated)),color-mix(in srgb,var(--bg-secondary) 72%,transparent)) padding-box,
+  conic-gradient(from var(--od-angle),transparent 0 68%,var(--od-cyan) 82%,var(--od-pink) 92%,transparent 100%) border-box;
+  box-shadow:var(--od-glow),0 26px 60px rgba(0,0,0,.4);animation:od-border-run 2.6s linear infinite!important}
+
+/* Mensagens de vidro com entrada e brilhos */
+html.neon-ui .message-wrapper{animation:od-msg-in .6s var(--od-ease) both}
+html.neon-ui .message-role-label::before{background:linear-gradient(135deg,var(--od-cyan),var(--accent));
+  animation:od-dot-pulse 2.2s ease-in-out infinite}
+html.neon-ui .message-bubble{border-radius:20px;box-shadow:0 18px 48px rgba(0,0,0,.2)}
+html.neon-ui .message-wrapper.assistant .message-bubble{background:linear-gradient(160deg,color-mix(in srgb,var(--bg-secondary) 84%,transparent),color-mix(in srgb,var(--bg-primary) 72%,transparent));
+  border:1px solid var(--od-line);backdrop-filter:blur(16px);border-top-left-radius:7px}
+html.neon-ui .message-wrapper.user .message-bubble{background:linear-gradient(140deg,color-mix(in srgb,var(--user-bubble-bg) 92%,transparent),color-mix(in srgb,var(--accent) 22%,var(--user-bubble-bg)));
+  border:1px solid var(--user-bubble-border);border-top-right-radius:7px;box-shadow:0 18px 44px color-mix(in srgb,var(--accent) 18%,transparent)}
 html.neon-ui .message-bubble h1,html.neon-ui .message-bubble h2,html.neon-ui .message-bubble h3{
   text-shadow:0 0 16px color-mix(in srgb,var(--accent) 30%,transparent)}
-html.neon-ui .chip::before{color:var(--od-cyan);
-  text-shadow:0 0 18px color-mix(in srgb,var(--od-cyan) 75%,transparent)}
-html.neon-ui .activity-toggle:hover{color:var(--accent-hover);
+html.neon-ui .message-bubble a{color:var(--od-cyan);text-underline-offset:3px;
   text-shadow:0 0 10px color-mix(in srgb,var(--accent) 50%,transparent)}
+html.neon-ui .message-bubble blockquote{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:0 14px 14px 0}
+html.neon-ui .message-bubble code:not(pre code){background:color-mix(in srgb,var(--accent) 13%,var(--bg-elevated));border-color:var(--od-line);border-radius:7px}
+html.neon-ui .message-bubble pre,html.neon-ui .tool-code{background:linear-gradient(160deg,color-mix(in srgb,var(--bg-primary) 92%,#000),color-mix(in srgb,var(--bg-secondary) 88%,#000));
+  border:1px solid color-mix(in srgb,var(--accent) 28%,var(--border));border-radius:16px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 18px 42px rgba(0,0,0,.32)}
+html.neon-ui .message-bubble thead th,html.neon-ui .genie-table-scroll thead th,html.neon-ui .tool-body thead th{
+  background:color-mix(in srgb,var(--accent) 16%,var(--bg-elevated));border-color:var(--od-line)}
+html.neon-ui .streaming-cursor{width:8px;border-radius:99px;background:linear-gradient(180deg,var(--od-cyan),var(--accent));
+  animation:blink .7s ease-in-out infinite,od-cursor-glow 1.4s ease-in-out infinite}
+html.neon-ui .spinner,html.neon-ui .spinner-xs{border-color:color-mix(in srgb,var(--accent) 24%,transparent);border-top-color:var(--od-cyan);
+  box-shadow:0 0 16px color-mix(in srgb,var(--accent) 35%,transparent)}
+html.neon-ui .feedback-btn,html.neon-ui .feedback-submit,html.neon-ui .retry-btn{border-radius:999px;transition:all .2s var(--od-ease)}
+html.neon-ui .feedback-btn:hover,html.neon-ui .feedback-submit:hover,html.neon-ui .retry-btn:hover{transform:translateY(-1px);
+  border-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 10px 24px rgba(0,0,0,.24),0 0 14px color-mix(in srgb,var(--accent) 32%,transparent)}
+html.neon-ui .file-attachment-info,html.neon-ui .user-doc-card,html.neon-ui .combined-analysis-card,html.neon-ui .retrieval-doc{
+  background:linear-gradient(155deg,color-mix(in srgb,var(--bg-elevated) 78%,transparent),color-mix(in srgb,var(--bg-secondary) 70%,transparent))!important;
+  border:1px solid var(--od-line);border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.22)!important;backdrop-filter:blur(14px)}
 
-/* Bordas/filetes luminosos */
-html.neon-ui #input-row{border-color:color-mix(in srgb,var(--accent) 35%,var(--border));
-  box-shadow:0 0 22px color-mix(in srgb,var(--accent) 16%,transparent)}
-html.neon-ui #input-row:focus-within{border-color:color-mix(in srgb,var(--accent) 75%,transparent);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent),0 0 34px color-mix(in srgb,var(--accent) 40%,transparent)}
-html.neon-ui #history-search:focus{border-color:color-mix(in srgb,var(--accent) 70%,transparent);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent),0 0 22px color-mix(in srgb,var(--accent) 30%,transparent)}
-html.neon-ui .history-session.active{
-  background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 24%,transparent),color-mix(in srgb,var(--bg-elevated) 78%,transparent));
-  border-color:color-mix(in srgb,var(--accent) 45%,transparent);
-  box-shadow:0 10px 28px rgba(0,0,0,.28),0 0 18px color-mix(in srgb,var(--accent) 25%,transparent)}
-html.neon-ui .history-session.active::before{background:linear-gradient(180deg,var(--od-cyan),var(--accent));
-  box-shadow:0 0 14px color-mix(in srgb,var(--accent) 75%,transparent)}
-html.neon-ui .chip:hover{border-color:color-mix(in srgb,var(--accent) 60%,transparent);
-  box-shadow:0 0 24px color-mix(in srgb,var(--accent) 35%,transparent),0 18px 44px rgba(0,0,0,.3)}
-html.neon-ui .tool-card.running{border-color:color-mix(in srgb,var(--accent) 55%,transparent);
-  box-shadow:0 0 24px color-mix(in srgb,var(--accent) 30%,transparent)}
-html.neon-ui #header-title .app-icon{
-  background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,var(--od-cyan) 14%,transparent));
-  border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
-  box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 30%,transparent),0 0 18px color-mix(in srgb,var(--accent) 35%,transparent)}
-html.neon-ui .message-role-label::before{background:linear-gradient(135deg,var(--od-cyan),var(--accent));
-  box-shadow:0 0 14px color-mix(in srgb,var(--accent) 80%,transparent)}
-html.neon-ui .streaming-cursor{background:linear-gradient(180deg,var(--od-cyan),var(--accent));
-  box-shadow:0 0 16px color-mix(in srgb,var(--accent) 85%,transparent)}
-html.neon-ui .spinner,html.neon-ui .spinner-xs{border-top-color:var(--od-cyan);
-  box-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent)}
-@media(prefers-reduced-motion:reduce){html.neon-ui .empty-state h2{animation:none}}
+/* Ferramentas: vidro, luz correndo e varredura de energia */
+html.neon-ui .tool-card{position:relative;border:1px solid var(--od-line);border-radius:18px;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--bg-elevated) 82%,transparent),color-mix(in srgb,var(--bg-secondary) 76%,transparent))!important;
+  backdrop-filter:blur(16px);box-shadow:0 18px 46px rgba(0,0,0,.26)!important;animation:od-pop .5s var(--od-ease) both!important;
+  transition:transform .25s var(--od-ease),border-color .25s,box-shadow .25s}
+html.neon-ui .tool-card::before{background:linear-gradient(180deg,var(--warning),transparent)}
+html.neon-ui .tool-card.done::before{background:linear-gradient(180deg,var(--success),transparent)}
+html.neon-ui .tool-card.error::before{background:linear-gradient(180deg,var(--danger),transparent)}
+html.neon-ui .tool-card:hover{transform:translateY(-2px)!important;border-color:color-mix(in srgb,var(--accent) 42%,transparent)!important;box-shadow:var(--od-glow)!important}
+html.neon-ui .tool-card.running{border-color:transparent;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 24%,var(--bg-elevated)),color-mix(in srgb,var(--bg-secondary) 72%,transparent)) padding-box,
+  conic-gradient(from var(--od-angle),transparent 0 68%,var(--od-cyan) 82%,var(--od-pink) 92%,transparent 100%) border-box!important;
+  animation:od-pop .5s var(--od-ease) both,od-border-run 2.6s linear infinite,od-pulse-ring 1.8s ease-out infinite!important}
+html.neon-ui .tool-card.running::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:1;
+  background:linear-gradient(100deg,transparent 25%,color-mix(in srgb,var(--od-cyan) 16%,transparent) 50%,transparent 75%);
+  background-size:220% 100%;animation:od-shimmer 1.6s linear infinite}
+html.neon-ui .tool-body{border-top-color:var(--od-line);animation:od-rise .35s var(--od-ease) both}
+html.neon-ui .tool-pill{border-radius:999px;background:color-mix(in srgb,var(--bg-elevated) 80%,transparent);backdrop-filter:blur(12px);
+  animation:od-pop .45s var(--od-ease) both;transition:all .2s var(--od-ease)}
+html.neon-ui .tool-pill:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(0,0,0,.24),0 0 14px color-mix(in srgb,var(--accent) 32%,transparent)}
+html.neon-ui .tool-waiting-indicator,html.neon-ui .auto-continue-indicator,html.neon-ui .retry-banner{
+  border-radius:14px;border:1px solid var(--od-line);background:color-mix(in srgb,var(--bg-elevated) 76%,transparent);backdrop-filter:blur(14px)}
+html.neon-ui .activity-toggle:hover{color:var(--accent-hover);text-shadow:0 0 10px color-mix(in srgb,var(--accent) 50%,transparent)}
+
+/* Input premium com borda de luz correndo */
+html.neon-ui #input-area{background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--bg-primary) 62%,transparent) 28%);border-top:0}
+html.neon-ui #input-row{position:relative;border-radius:24px;border:1px solid transparent;
+  background:linear-gradient(color-mix(in srgb,var(--bg-elevated) 86%,transparent),color-mix(in srgb,var(--bg-secondary) 86%,transparent)) padding-box,
+  linear-gradient(var(--od-angle),color-mix(in srgb,var(--accent) 62%,transparent),var(--od-line),color-mix(in srgb,var(--od-cyan) 48%,transparent),var(--od-line)) border-box;
+  backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 26px 70px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.07);
+  transition:box-shadow .3s,transform .3s var(--od-ease);animation:od-border-run 9s linear infinite}
+html.neon-ui #input-row:focus-within{transform:translateY(-2px);animation:od-border-run 3.2s linear infinite;
+  box-shadow:var(--od-glow),0 0 70px color-mix(in srgb,var(--accent) 26%,transparent)}
+html.neon-ui #attach-btn{border-radius:14px}
+html.neon-ui .icon-btn.send{position:relative;overflow:hidden;width:44px;height:44px;border-radius:16px;
+  background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--od-pink) 45%,var(--accent)) 58%,color-mix(in srgb,var(--od-cyan) 50%,var(--accent)));
+  box-shadow:0 14px 34px color-mix(in srgb,var(--accent) 42%,transparent),inset 0 1px 0 rgba(255,255,255,.28)}
+html.neon-ui .icon-btn.send:hover:not(:disabled){transform:translateY(-2px) scale(1.03);
+  box-shadow:0 18px 42px color-mix(in srgb,var(--accent) 52%,transparent),0 0 26px color-mix(in srgb,var(--accent) 45%,transparent)}
+html.neon-ui .icon-btn.send::after{content:""!important;position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);
+  transform:translateX(-130%);transition:transform .55s var(--od-ease)}
+html.neon-ui .icon-btn.send:hover::after{transform:translateX(130%)}
+html.neon-ui .icon-btn.send:disabled{background:color-mix(in srgb,var(--bg-elevated) 80%,transparent);box-shadow:none}
+html.neon-ui .stop-btn{border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--danger) 82%,white),var(--danger));
+  box-shadow:0 14px 34px color-mix(in srgb,var(--danger) 42%,transparent);animation:od-pulse-ring 1.3s ease-out infinite}
+html.neon-ui .file-chip{border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--bg-elevated));
+  border-color:color-mix(in srgb,var(--accent) 38%,transparent);box-shadow:0 12px 30px rgba(0,0,0,.24);
+  animation:od-pop .35s var(--od-ease) both,od-chip-float 3.4s ease-in-out infinite}
+html.neon-ui .upload-loading-bar{border-radius:16px;background:color-mix(in srgb,var(--accent) 13%,transparent);
+  border-color:color-mix(in srgb,var(--accent) 38%,transparent);backdrop-filter:blur(16px);box-shadow:0 18px 44px rgba(0,0,0,.28)}
+html.neon-ui #toast{border-radius:999px;background:color-mix(in srgb,var(--bg-elevated) 88%,transparent);
+  border-color:color-mix(in srgb,var(--accent) 42%,transparent);backdrop-filter:blur(18px);box-shadow:var(--od-shadow);
+  animation:od-pop .4s var(--od-ease) both}
+
+/* Painéis, temas, notas e documentos de vidro */
+html.neon-ui #tool-panel{background:linear-gradient(180deg,color-mix(in srgb,var(--bg-secondary) 90%,transparent),color-mix(in srgb,var(--bg-primary) 94%,transparent));
+  backdrop-filter:blur(22px) saturate(1.25);border-left:1px solid var(--od-line);box-shadow:-28px 0 70px rgba(0,0,0,.34);
+  animation:od-panel-in .5s var(--od-ease) both}
+html.neon-ui #tool-panel-header{background:color-mix(in srgb,var(--bg-elevated) 42%,transparent);border-bottom:1px solid var(--od-line)}
+html.neon-ui .tool-panel-badge{background:linear-gradient(135deg,var(--accent),var(--od-cyan));
+  box-shadow:0 0 16px color-mix(in srgb,var(--accent) 65%,transparent)}
+html.neon-ui #theme-popup{border-radius:24px;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--bg-elevated) 92%,transparent),color-mix(in srgb,var(--bg-secondary) 94%,transparent));
+  border:1px solid color-mix(in srgb,var(--accent) 34%,var(--border));backdrop-filter:blur(26px) saturate(1.35);
+  box-shadow:var(--od-shadow),0 0 60px color-mix(in srgb,var(--accent) 18%,transparent)}
+html.neon-ui .theme-popup-header{background:transparent;border-bottom:1px solid var(--od-line)}
+html.neon-ui .theme-card{border:1px solid var(--od-line);border-radius:18px;background:color-mix(in srgb,var(--bg-primary) 34%,transparent)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04)!important;animation:none!important}
+html.neon-ui .theme-tab{border-radius:999px;transition:all .22s var(--od-ease)}
+html.neon-ui .theme-tab.active{background:linear-gradient(120deg,var(--accent),color-mix(in srgb,var(--od-cyan) 42%,var(--accent)));
+  color:var(--on-accent);box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 36%,transparent)}
+html.neon-ui .theme-swatch{border-radius:16px;border:1px solid var(--od-line);
+  transition:transform .25s var(--od-ease),box-shadow .25s,border-color .25s;animation:od-pop .55s var(--od-ease) both}
+html.neon-ui .theme-swatch:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 18px 40px rgba(0,0,0,.34)}
+html.neon-ui .theme-swatch.active{border-color:var(--od-cyan);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--od-cyan) 45%,transparent),0 16px 38px rgba(0,0,0,.32),0 0 22px color-mix(in srgb,var(--accent) 40%,transparent)}
+html.neon-ui .bg-effect-btn{position:relative;overflow:hidden;border-radius:16px;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--bg-elevated) 82%,transparent),color-mix(in srgb,var(--bg-secondary) 76%,transparent));
+  border:1px solid color-mix(in srgb,var(--border) 78%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  transition:all .25s var(--od-ease)}
+html.neon-ui .bg-effect-btn:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 55%,transparent);
+  color:var(--text-primary);box-shadow:0 16px 36px rgba(0,0,0,.3)}
+html.neon-ui .bg-effect-btn.active{border-color:color-mix(in srgb,var(--od-cyan) 65%,transparent);color:var(--text-primary);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 28%,var(--bg-elevated)),color-mix(in srgb,var(--bg-secondary) 80%,transparent));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--od-cyan) 35%,transparent),0 16px 38px rgba(0,0,0,.32),0 0 20px color-mix(in srgb,var(--accent) 38%,transparent)}
+html.neon-ui .notes-pane{border-radius:22px;
+  background:linear-gradient(165deg,color-mix(in srgb,var(--bg-secondary) 92%,transparent),color-mix(in srgb,var(--bg-primary) 94%,transparent));
+  border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border));backdrop-filter:blur(24px) saturate(1.3);box-shadow:var(--od-shadow)}
+html.neon-ui .notes-pane-header{background:transparent;border-bottom:1px solid var(--od-line)}
+html.neon-ui .note-card{border-radius:18px!important;border:1px solid var(--od-line)!important;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--bg-elevated) 80%,transparent),color-mix(in srgb,var(--bg-secondary) 76%,transparent))!important;
+  box-shadow:0 16px 40px rgba(0,0,0,.24)!important;animation:od-pop .5s var(--od-ease) both!important;
+  transition:transform .25s var(--od-ease),box-shadow .25s,border-color .25s!important}
+html.neon-ui .note-card:hover{transform:translateY(-4px)!important;border-color:color-mix(in srgb,var(--accent) 45%,transparent)!important;box-shadow:var(--od-glow)!important}
+html.neon-ui .notes-new-btn,html.neon-ui .nf-btn-primary{
+  background:linear-gradient(120deg,var(--accent),color-mix(in srgb,var(--od-cyan) 42%,var(--accent)))!important;
+  border:0!important;color:var(--on-accent)!important;box-shadow:0 12px 30px color-mix(in srgb,var(--accent) 36%,transparent)}
+html.neon-ui .notes-form-backdrop{backdrop-filter:blur(10px)}
+html.neon-ui .notes-form-card{border-radius:22px!important;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--bg-elevated) 94%,transparent),color-mix(in srgb,var(--bg-secondary) 96%,transparent))!important;
+  border:1px solid color-mix(in srgb,var(--accent) 34%,var(--border))!important;box-shadow:var(--od-shadow)!important;
+  animation:od-pop .4s var(--od-ease) both}
+html.neon-ui #doc-panel{background:linear-gradient(180deg,color-mix(in srgb,var(--bg-secondary) 92%,transparent),color-mix(in srgb,var(--bg-primary) 96%,transparent));
+  backdrop-filter:blur(22px) saturate(1.25);border-left:1px solid color-mix(in srgb,var(--accent) 28%,var(--border));
+  box-shadow:-30px 0 76px rgba(0,0,0,.36)}
+html.neon-ui .doc-header,html.neon-ui .doc-toolbar{background:color-mix(in srgb,var(--bg-secondary) 66%,transparent);
+  backdrop-filter:blur(16px);border-bottom:1px solid color-mix(in srgb,var(--border) 72%,transparent)}
+html.neon-ui .doc-tab.active{background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 24%,var(--bg-primary)),color-mix(in srgb,var(--bg-primary) 88%,transparent));
+  border-color:color-mix(in srgb,var(--accent) 45%,transparent);box-shadow:0 10px 26px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.06)}
+html.neon-ui .doc-icon-btn:hover:not(:disabled),html.neon-ui .doc-btn:hover:not(:disabled){transform:translateY(-1px);
+  border-color:color-mix(in srgb,var(--accent) 48%,transparent);box-shadow:0 10px 24px rgba(0,0,0,.24)}
+html.neon-ui .doc-scroll{background:radial-gradient(760px 420px at 50% -8%,color-mix(in srgb,var(--accent) 15%,transparent),transparent 65%)}
+html.neon-ui .doc-page{border-radius:22px!important;
+  background:linear-gradient(170deg,color-mix(in srgb,var(--bg-secondary) 94%,transparent),color-mix(in srgb,var(--bg-primary) 96%,transparent))!important;
+  border:1px solid color-mix(in srgb,var(--border) 78%,transparent);
+  box-shadow:0 30px 84px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05)}
+html.neon-ui ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 55%,var(--border)),var(--border))}
+
+@media(min-width:769px){html.neon-ui #sidebar{position:relative}}
+@media(max-width:768px){
+  html.neon-ui body::before{filter:blur(22px)}
+  html.neon-ui #sidebar::before{display:none!important}
+  html.neon-ui .empty-state h2{animation:od-shimmer 6s linear infinite}
+}
+@media(prefers-reduced-motion:reduce){
+  html.neon-ui body::before,html.neon-ui body::after,html.neon-ui .empty-state::before,
+  html.neon-ui .empty-state h2,html.neon-ui #new-chat-btn::after,html.neon-ui #sidebar::before,
+  html.neon-ui .chip,html.neon-ui .chip::before,html.neon-ui .message-wrapper,
+  html.neon-ui #input-row,html.neon-ui .tool-card.running{animation:none!important}
+}
