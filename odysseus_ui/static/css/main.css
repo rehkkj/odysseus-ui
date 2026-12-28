@@ -2073,7 +2073,7 @@ button,#new-chat-btn,.chip,.theme-tab,.bg-effect-btn,.history-session,.tool-pill
 #header-title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2}
 #header-title .app-icon.cassi-logo{display:grid;place-items:center;width:auto;height:auto;border:0;border-radius:0;background:none;box-shadow:none;animation:none;overflow:visible}
 #header-title .app-icon.cassi-logo svg{width:132px;height:40px;display:block;animation:none}
-canvas[id^="bg-"]{opacity:.95}
+canvas[id^="bg-"]{opacity:1} /* efeito ligado = aparência original, sem esmaecer */
 #main{position:relative;z-index:1}
 @media(max-width:768px){#header-title .app-icon.cassi-logo svg{width:104px;height:32px}}
 
@@ -2221,7 +2221,7 @@ body::before,body::after,#sidebar::before,.empty-state::before{content:none!impo
 .theme-swatch.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .notes-form-backdrop{backdrop-filter:none}
 .note-color-dot:hover{transform:none}
-canvas[id^="bg-"]{opacity:.55}
+canvas[id^="bg-"]{opacity:1} /* idem: Fluxo/neon opcionais com força original */
 
 /* Trilha de atividade expansível (setinha) */
 .message-tool-track .tool-pill{display:none}

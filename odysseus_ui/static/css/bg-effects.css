@@ -69,7 +69,7 @@
 .bg-effect-btn.active{border-color:color-mix(in srgb,var(--od-cyan,#39d5e8) 65%,transparent);color:var(--text-primary);background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 28%,var(--bg-elevated)),color-mix(in srgb,var(--bg-secondary) 80%,transparent));box-shadow:0 0 0 1px color-mix(in srgb,var(--od-cyan,#39d5e8) 35%,transparent),0 16px 38px rgba(0,0,0,.32)}
 .bg-effect-icon{font-size:20px;color:var(--od-cyan,#39d5e8);text-shadow:0 0 18px color-mix(in srgb,var(--od-cyan,#39d5e8) 65%,transparent);transition:transform .3s cubic-bezier(.22,1,.36,1)}
 .bg-effect-btn:hover .bg-effect-icon{transform:scale(1.18) rotate(-4deg)}
-canvas[id^="bg-"]{opacity:.82}
+canvas[id^="bg-"]{opacity:1}
 @media(prefers-reduced-motion:reduce){canvas[id^="bg-"]{display:none}}
 
 /* Simples por padrão: seletor discreto, sem brilho neon */
@@ -79,4 +79,4 @@ canvas[id^="bg-"]{opacity:.82}
 .bg-effect-btn.active{border-color:var(--accent);color:var(--text-primary);background:var(--bg-elevated);box-shadow:0 0 0 1px var(--accent)}
 .bg-effect-icon{color:var(--text-secondary);text-shadow:none;transition:none}
 .bg-effect-btn:hover .bg-effect-icon{transform:none}
-canvas[id^="bg-"]{opacity:.55}
+canvas[id^="bg-"]{opacity:1} /* idem: Fluxo/neon opcionais com força original */

@@ -28,6 +28,37 @@
         || '#9d62f0';
   }
 
+  /** Paleta viva do tema ativo: trocar o tema muda a cor do efeito na hora. */
+  function _themePalette() {
+    const s = getComputedStyle(document.documentElement);
+    const v = (n, fb) => s.getPropertyValue(n).trim() || fb;
+    const hov = v('--accent-hover', '#9d62f0'), acc = v('--accent', '#7c3aed');
+    return [hov, acc, hov, acc, hov];
+  }
+
+  /** Fundo do tema é claro? Decide contraste/composite de cada efeito. */
+  function _lightBg() {
+    const s = getComputedStyle(document.documentElement);
+    const bg = s.getPropertyValue('--bg-primary').trim() || '#0d1117';
+    const { r, g, b } = _hexToRgb(bg.length === 4
+      ? '#' + bg[1] + bg[1] + bg[2] + bg[2] + bg[3] + bg[3] : bg);
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.55;
+  }
+
+  /** Aurora de verdade: verde-azulado -> turquesa -> violeta, fundindo no tema. */
+  function _auroraPalette() {
+    return _lightBg()
+      ? ['#0e9f6e', '#0e7490', '#6d28d9', '#0284c7']   // fundo claro: tons fundos, sem sumir
+      : ['#34d399', '#2dd4bf', '#a78bfa', '#38bdf8'];  // fundo escuro: luz de aurora
+  }
+
+  /** Vagalume de verdade: brilho quente âmbar/esverdeado, legível no fundo. */
+  function _fireflyPalette() {
+    return _lightBg()
+      ? ['#b45309', '#4d7c0f']   // fundo claro: âmbar/oliva escuros, contraste real
+      : ['#ffd93d', '#a3e635'];  // fundo escuro: amarelo quente e verde-limão
+  }
+
   /** Converte hex #rrggbb para {r, g, b}. */
   function _hexToRgb(hex) {
     const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
@@ -66,7 +97,7 @@
     const STARS = mobile ? 70 : 150;
     const DIST = mobile ? 120 : 165;
     let W, H, t = 0, stars = [], waves = [], meteors = [], lastWave = 0, lastMeteor = 0;
-    const palette = ['#9a7bff', '#39d5e8', '#e05cff', '#c9d4ff'];
+    const palette = _themePalette();
 
     function resize() {
       W = window.innerWidth; H = window.innerHeight;
@@ -135,7 +166,7 @@
       waves = waves.filter(w => w.a > 0.004);
       for (const w of waves) {
         w.r += 1.7; w.a *= 0.988;
-        ctx.strokeStyle = '#39d5e8'; ctx.globalAlpha = w.a; ctx.lineWidth = 1.2;
+        ctx.strokeStyle = palette[1]; ctx.globalAlpha = w.a; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.arc(cx, cy, w.r, 0, Math.PI * 2); ctx.stroke();
       }
 
@@ -182,7 +213,7 @@
         if (_mouse.active) {
           const dx = _mouse.x - pos[i].x, dy = _mouse.y - pos[i].y, d = Math.hypot(dx, dy);
           if (d < 230) {
-            ctx.strokeStyle = '#39d5e8';
+            ctx.strokeStyle = palette[1];
             ctx.globalAlpha = (1 - d / 230) * 0.5;
             ctx.beginPath(); ctx.moveTo(pos[i].x, pos[i].y); ctx.lineTo(_mouse.x, _mouse.y); ctx.stroke();
           }
@@ -442,7 +473,7 @@
     const alive=()=>{if(document.getElementById(id))return true;window.removeEventListener('resize',resize);return false;};
     return{canvas,ctx,get W(){return W},get H(){return H},alive,mobile:window.innerWidth<768};
   }
-  const _pal=['#9a7bff','#39d5e8','#e05cff','#ffc400','#7cf2c0'];
+  const _pal=()=>_themePalette(); // órbitas: família do accent do tema
 
   // Constelações originais: pontos flutuantes conectados, simples
   function _initConstellations(){
@@ -463,10 +494,11 @@
   function _initAurora(){
     const c=_canvasSetup('bg-aurora'),ctx=c.ctx;let t=0;
     (function draw(){if(!c.alive())return;requestAnimationFrame(draw);t+=.008;ctx.clearRect(0,0,c.W,c.H);
-      ctx.globalCompositeOperation='lighter';
+      const pal=_auroraPalette();
+      ctx.globalCompositeOperation=_lightBg()?'source-over':'lighter';
       for(let k=0;k<4;k++){const base=c.H*(.18+k*.17),amp=46+k*22;
         const g=ctx.createLinearGradient(0,base-amp*2,0,base+amp*2);
-        g.addColorStop(0,'transparent');g.addColorStop(.5,_pal[k%_pal.length]);g.addColorStop(1,'transparent');
+        g.addColorStop(0,'transparent');g.addColorStop(.5,pal[k%pal.length]);g.addColorStop(1,'transparent');
         ctx.fillStyle=g;ctx.globalAlpha=.13+.05*Math.sin(t*2+k);ctx.beginPath();ctx.moveTo(-40,c.H);
         for(let x=-40;x<=c.W+40;x+=26){const y=base+Math.sin(x*.004+t*2+k*1.7)*amp+Math.sin(x*.011-t*3+k)*amp*.35;ctx.lineTo(x,y);}
         ctx.lineTo(c.W+40,c.H);ctx.closePath();ctx.fill();}
@@ -479,13 +511,13 @@
     (function draw(){if(!c.alive())return;requestAnimationFrame(draw);t+=.016;ctx.clearRect(0,0,c.W,c.H);
       const cx=c.W*.5,cy=c.H*.46,R=Math.min(c.W,c.H);
       const core=ctx.createRadialGradient(cx,cy,0,cx,cy,R*.16);
-      core.addColorStop(0,'rgba(255,255,255,.85)');core.addColorStop(.35,_pal[0]);core.addColorStop(1,'transparent');
+      core.addColorStop(0,'rgba(255,255,255,.85)');core.addColorStop(.35,_pal()[0]);core.addColorStop(1,'transparent');
       ctx.fillStyle=core;ctx.globalAlpha=.5+.16*Math.sin(t*2);ctx.beginPath();ctx.arc(cx,cy,R*.16,0,7);ctx.fill();
       for(let i=0;i<5;i++){const rr=R*(.14+i*.085),tilt=.34+i*.05,rot=t*(.05+i*.018)*(i%2?-1:1)+i;
         ctx.save();ctx.translate(cx,cy);ctx.rotate(-.35+i*.12);ctx.scale(1,tilt);
-        ctx.strokeStyle=_pal[i%_pal.length];ctx.globalAlpha=.34;ctx.lineWidth=1.2;ctx.setLineDash([4,10]);ctx.lineDashOffset=-t*30*(i+1);
+        ctx.strokeStyle=_pal()[i%5];ctx.globalAlpha=.34;ctx.lineWidth=1.2;ctx.setLineDash([4,10]);ctx.lineDashOffset=-t*30*(i+1);
         ctx.beginPath();ctx.arc(0,0,rr,0,7);ctx.stroke();ctx.setLineDash([]);
-        for(let j=0;j<2;j++){const a=rot*3+j*Math.PI;ctx.globalAlpha=.95;ctx.fillStyle=_pal[(i+j+1)%_pal.length];
+        for(let j=0;j<2;j++){const a=rot*3+j*Math.PI;ctx.globalAlpha=.95;ctx.fillStyle=_pal()[(i+j+1)%5];
           ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=16;ctx.beginPath();ctx.arc(Math.cos(a)*rr,Math.sin(a)*rr,3-j,0,7);ctx.fill();}
         ctx.restore();}
       ctx.shadowBlur=0;ctx.globalAlpha=1;})();
@@ -620,15 +652,16 @@
   // Vagalumes: luzes quentes vagando e piscando
   function _initVagalumes(){
     const c=_canvasSetup('bg-vagalumes'),ctx=c.ctx;let t=0;
-    let bugs=Array.from({length:c.mobile?36:64},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,a:Math.random()*7,ph:Math.random()*7,r:1.4+Math.random()*2.2,col:Math.random()<.7?'#ffd93d':'#7cf2c0'}));
+    let bugs=Array.from({length:c.mobile?36:64},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,a:Math.random()*7,ph:Math.random()*7,r:1.4+Math.random()*2.2,col:Math.random()<.7?_fireflyPalette()[0]:_fireflyPalette()[1]}));
     (function draw(){if(!c.alive())return;requestAnimationFrame(draw);t+=.016;ctx.clearRect(0,0,c.W,c.H);
-      ctx.globalCompositeOperation='lighter';
+      const light=_lightBg();
+      ctx.globalCompositeOperation=light?'source-over':'lighter';
       for(const b of bugs){b.a+=(Math.random()-.5)*.06;b.x+=Math.cos(b.a)*.45;b.y+=Math.sin(b.a)*.45-.12;
         if(b.x<-20)b.x=c.W+20;if(b.x>c.W+20)b.x=-20;if(b.y<-20)b.y=c.H+20;if(b.y>c.H+20)b.y=-20;
         const glow=Math.max(0,Math.sin(t*1.8+b.ph));if(glow<.05)continue;
         const g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r*9);g.addColorStop(0,b.col);g.addColorStop(1,'transparent');
         ctx.fillStyle=g;ctx.globalAlpha=glow*.75;ctx.beginPath();ctx.arc(b.x,b.y,b.r*9,0,7);ctx.fill();
-        ctx.fillStyle='#fffbe8';ctx.globalAlpha=glow;ctx.beginPath();ctx.arc(b.x,b.y,b.r*.7,0,7);ctx.fill();}
+        ctx.fillStyle=light?b.col:'#fffbe8';ctx.globalAlpha=glow;ctx.beginPath();ctx.arc(b.x,b.y,b.r*.7,0,7);ctx.fill();}
       ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;})();
   }
 
@@ -726,6 +759,17 @@
       });
     }, { passive: true });
   })();
+
+  // Tema trocou (vars no <html> mudaram): reinicia o efeito ligado na hora,
+  // para a cor acompanhar o tema novo sem precisar trocar a animação.
+  let _themeTimer = null;
+  new MutationObserver(() => {
+    if (BgEffects.current === 'none') return;
+    clearTimeout(_themeTimer);
+    _themeTimer = setTimeout(() => {
+      if (BgEffects.current !== 'none') BgEffects.start(BgEffects.current, false);
+    }, 60);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme', 'class'] });
 
   // Expõe a API globalmente (como window.BgEffects)
   window.BgEffects = BgEffects;
