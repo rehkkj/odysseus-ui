@@ -8,7 +8,7 @@
  *   BgEffects.stop()       — para o efeito atual
  *   BgEffects.current      — nome do efeito ativo
  *
- * Persiste a escolha em localStorage('copilot-bg-effect-v2').
+ * Persiste a escolha em localStorage('copilot-bg-effect-v3').
  * Auto-inicia na carga da página com o valor salvo (padrão: 'none').
  *
  * Analogia Python: cada animation é um gerador infinito rodando em background.
@@ -636,7 +636,7 @@
   // API PÚBLICA
   // ──────────────────────────────────────────────────────────────────────────
 
-  const LS_KEY     = 'copilot-bg-effect-v2';
+  const LS_KEY     = 'copilot-bg-effect-v3'; // v3: visual simples por padrão, efeito só se a pessoa ligar
   const CANVAS_IDS = ['bg-constellations', 'bg-rain', 'bg-perlin', 'bg-sparkles', 'bg-nebulosa', 'bg-aurora', 'bg-orbitas', 'bg-circuito', 'bg-vagalumes'];
 
   const _initFns = {
@@ -676,12 +676,11 @@
       _syncBgButtons(this.current);
     },
 
-    /** Retorna o nome salvo; padrão premium: constelações (salvo reduced-motion). */
+    /** Retorna o nome salvo; padrão simples e minimalista: nenhum efeito. */
     getSaved() {
       const saved = localStorage.getItem(LS_KEY);
-      if (saved) return saved;
-      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'none';
-      return 'nebulosa';
+      if (saved && (saved === 'none' || _initFns[saved])) return saved;
+      return 'none';
     },
   };
 
@@ -710,6 +709,7 @@
     if (_reduced() || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
     let raf = null;
     document.addEventListener('pointermove', (e) => {
+      if (!window.BgEffects || window.BgEffects.current === 'none') return;
       _mouse.tx = e.clientX; _mouse.ty = e.clientY; _mouse.active = true;
       if (_mouse.x < -9000) { _mouse.x = e.clientX; _mouse.y = e.clientY; }
       const card = e.target.closest && e.target.closest('.tool-card,.note-card,.theme-card');

@@ -164,6 +164,11 @@ async function sendMessageRaw(messageContent, historyToSend) {
   clearToolPanel();
 
   const { bubble: assistantBubble, toolTrack } = appendMessage('assistant', '');
+  const activity = createActivityTrail(toolTrack);
+  const preparingStep = activity.addStep({ kind: 'status', title: 'Preparando' });
+  let thinkingStep = null;
+  let generatingStep = null;
+  let activityFailed = false;
   let streamText = '';
   const cursorEl = document.createElement('span');
   cursorEl.className = 'streaming-cursor';
@@ -212,6 +217,8 @@ async function sendMessageRaw(messageContent, historyToSend) {
     if (!startResp.ok) throw new Error(`Servidor retornou HTTP ${startResp.status} (${startResp.statusText})`);
 
     const { job_id } = await startResp.json();
+    preparingStep.complete();
+    thinkingStep = activity.addStep({ kind: 'thinking', title: 'Pensando' });
     jobId = job_id;
     activeJobId = jobId;
     console.log('[sendMessageRaw] Job iniciado:', jobId);
@@ -245,23 +252,55 @@ async function sendMessageRaw(messageContent, historyToSend) {
         console.log(`[sendMessageRaw] Evento [${event.type}]:`, event);
 
         if (event.type === 'text_delta') {
+          if (thinkingStep) { thinkingStep.complete(); thinkingStep = null; }
+          if (!generatingStep) {
+            generatingStep = activity.addStep({ kind: 'generating', title: 'Gerando resposta' });
+          }
           // Antes: escrevia direto no innerHTML e causava o "salto" visual.
           // Agora: só enfileira; quem escreve na tela é o typewriter.
           typewriter.push(event.content || '');
         }
+        else if (['thinking', 'reasoning', 'status', 'activity'].includes(event.type)) {
+          const detail = event.content || event.message || event.detail || event.summary || '';
+          const title = event.title || (event.type === 'status' || event.type === 'activity' ? 'Processando' : 'Pensando');
+          if (thinkingStep && title === 'Pensando') thinkingStep.setDetail(detail);
+          else activity.addStep({ kind: event.type, title, detail }).complete();
+        }
+        else if (event.type === 'search_start') {
+          const label = event.query ? `Pesquisando: ${event.query}` : (event.title || 'Pesquisando');
+          const step = activity.addStep({ kind: 'search', title: label, detail: event.detail || '' });
+          toolWidgetStack.push({ name: event.name || '__search__', widget: null, indicator: null, activityStep: step, done: false });
+        }
+        else if (event.type === 'search_end') {
+          const entry = [...toolWidgetStack].reverse().find(e => !e.done && e.activityStep);
+          if (entry) {
+            entry.done = true;
+            entry.activityStep.complete(event.summary || event.output || event.detail || '');
+          }
+        }
         else if (event.type === 'tool_start') {
           const widget    = createToolWidget(event.name || 'ferramenta');
           const indicator = createInlineToolIndicator(event.name || 'ferramenta', toolTrack);
-          toolWidgetStack.push({ name: event.name, widget, indicator, done: false });
+          const kind = activityKindForTool(event.name);
+          const activityStep = activity.addStep({
+            kind,
+            title: kind === 'search' ? `Pesquisando com ${event.name || 'ferramenta'}` : `Usando ${event.name || 'ferramenta'}`,
+          });
+          toolWidgetStack.push({ name: event.name, widget, indicator, activityStep, done: false });
           toolCount++;
           updatePanelBadge(toolCount);
-          openToolPanel();
+          // Painel lateral não abre sozinho: o passo a passo fica na setinha da conversa.
         }
         else if (event.type === 'tool_args') {
           const entry = [...toolWidgetStack].reverse().find(e =>
             !e.done && (e.name === event.name || (e.name && event.name && e.name.startsWith(event.name + ' (')))
           );
-          if (entry) entry.widget.setArguments(event.arguments || '{}');
+          if (entry) {
+            entry.widget.setArguments(event.arguments || '{}');
+            if (entry.activityStep) {
+              entry.activityStep.setDetail(`Entrada: ${summarizeActivityValue(event.arguments || '{}', 300)}`);
+            }
+          }
         }
         else if (event.type === 'tool_end') {
           const entry = [...toolWidgetStack].reverse().find(e => e.name === event.name && !e.done);
@@ -270,6 +309,9 @@ async function sendMessageRaw(messageContent, historyToSend) {
             const rawOut = event.output || '';
             entry.widget.setDone(event.name, renderToolOutput(rawOut));
             entry.indicator.setDone();
+            if (entry.activityStep) {
+              entry.activityStep.complete(`Resultado: ${summarizeActivityValue(rawOut, 300) || 'concluído'}`);
+            }
 
             let aiText = '';
             try {
@@ -311,6 +353,10 @@ async function sendMessageRaw(messageContent, historyToSend) {
           }
         }
         else if (event.type === 'tool_waiting') {
+          const waitingEntry = [...toolWidgetStack].reverse().find(e => e.name === event.name && !e.done);
+          if (waitingEntry?.activityStep) {
+            waitingEntry.activityStep.setDetail(`Aguardando finalizar (${Math.round(event.elapsed_seconds || 0)}s)`);
+          }
           // Tool ficou rodando além do limite do supervisor; estamos
           // consultando o MLflow em background até ela terminar de verdade
           // (sem reexecutar). Mostra tempo decorrido pro usuário não achar
@@ -326,6 +372,11 @@ async function sendMessageRaw(messageContent, historyToSend) {
           scrollToBottom();
         }
         else if (event.type === 'auto_continue') {
+          activity.addStep({
+            kind: 'status',
+            title: 'Continuando processamento',
+            detail: event.attempt ? `Tentativa ${event.attempt}` : '',
+          }).complete();
           // Agente bateu no limite interno de tempo e está continuando
           // automaticamente nos bastidores — mostra feedback discreto em
           // vez de deixar a bolha vazia/parada por vários segundos.
@@ -348,6 +399,8 @@ async function sendMessageRaw(messageContent, historyToSend) {
           }
         }
         else if (event.type === 'error') {
+          activityFailed = true;
+          activity.addStep({ kind: 'error', title: 'Erro', detail: event.message || 'desconhecido' }).fail(event.message || 'desconhecido');
           typewriter.push(`\n\n❌ **Erro:** ${event.message || 'desconhecido'}`);
         }
         else if (event.type === 'stream_end') { sawStreamEnd = true; }
@@ -372,12 +425,15 @@ async function sendMessageRaw(messageContent, historyToSend) {
     typewriter.flushImmediate();
 
     if (err.name === 'AbortError') {
+      activity.interrupt();
       if (!streamText) streamText = '_[resposta interrompida antes de começar]_';
       else streamText += '\n\n_[geração interrompida pelo usuário]_';
     } else {
       // Erro real de rede/servidor durante o polling — preserva o parcial
       // e oferece retry manual em vez de sobrescrever tudo com uma mensagem
       // de erro genérica.
+      activityFailed = true;
+      activity.fail('A conexão caiu');
       state.lastFailedRetry = { messageContent, historyToSend };
       console.warn('[sendMessageRaw] Falha durante polling — oferecendo retry manual.');
     }
@@ -397,6 +453,9 @@ async function sendMessageRaw(messageContent, historyToSend) {
   if (activeTypewriter === typewriter) activeTypewriter = null;
   setStreamingUI(false);
   cursorEl.remove();
+  if (thinkingStep) thinkingStep.complete();
+  if (generatingStep) generatingStep.complete();
+  if (!activityFailed && !pollCancelled) activity.finish();
 
   const exportContent = buildCombinedContent(toolAiContents, streamText);
 

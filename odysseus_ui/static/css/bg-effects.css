@@ -71,3 +71,12 @@
 .bg-effect-btn:hover .bg-effect-icon{transform:scale(1.18) rotate(-4deg)}
 canvas[id^="bg-"]{opacity:.82}
 @media(prefers-reduced-motion:reduce){canvas[id^="bg-"]{display:none}}
+
+/* Simples por padrão: seletor discreto, sem brilho neon */
+.bg-effect-btn{background:var(--bg-elevated);border:1px solid var(--border);box-shadow:none;transition:border-color .15s,color .15s,background .15s}
+.bg-effect-btn::after{content:none!important}
+.bg-effect-btn:hover{transform:none;border-color:var(--text-muted);background:var(--bg-elevated);box-shadow:none}
+.bg-effect-btn.active{border-color:var(--accent);color:var(--text-primary);background:var(--bg-elevated);box-shadow:0 0 0 1px var(--accent)}
+.bg-effect-icon{color:var(--text-secondary);text-shadow:none;transition:none}
+.bg-effect-btn:hover .bg-effect-icon{transform:none}
+canvas[id^="bg-"]{opacity:.55}

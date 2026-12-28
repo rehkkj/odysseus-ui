@@ -400,6 +400,187 @@ function clearToolPanel() {
 }
 
 /**
+ * Trilha de atividade expansível (setinha) da resposta do assistente.
+ * Mostra só etapas que o front realmente conhece ou que o backend mandar
+ * nos eventos do polling: preparando, pensando/aguardando, ferramenta ou
+ * pesquisa, gerando e concluído. Não inventa etapa que não aconteceu.
+ */
+function summarizeActivityValue(value, maxLength = 420) {
+  if (value == null || value === '') return '';
+  let text = '';
+  if (typeof value === 'string') {
+    text = value;
+    const trimmed = text.trim();
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try { text = JSON.stringify(JSON.parse(trimmed), null, 2); } catch (_) {}
+    }
+  } else {
+    try { text = JSON.stringify(value, null, 2); } catch (_) { text = String(value); }
+  }
+  text = text.replace(/\s+\n/g, '\n').trim();
+  return text.length > maxLength ? text.slice(0, maxLength).trimEnd() + '…' : text;
+}
+
+function activityKindForTool(toolName) {
+  return /search|pesquis|retriev|vector|genie|consulta|web|document|normativ/i.test(String(toolName || ''))
+    ? 'search'
+    : 'tool';
+}
+
+function createActivityTrail(trackEl) {
+  if (!trackEl) {
+    const noopStep = { setDetail() {}, complete() {}, fail() {} };
+    return {
+      addStep: () => noopStep,
+      finish() {}, fail() {}, interrupt() {},
+    };
+  }
+
+  trackEl.classList.add('visible');
+  const startedAt = Date.now();
+  const steps = [];
+  let finished = false;
+  let timer = null;
+
+  const root = document.createElement('div');
+  root.className = 'activity-trail running';
+  root.innerHTML = `
+    <button class="activity-toggle" type="button" aria-expanded="false">
+      <span class="activity-dot" aria-hidden="true"></span>
+      <span class="activity-summary">Preparando…</span>
+      <span class="activity-elapsed" aria-hidden="true"></span>
+      <svg class="activity-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="activity-body" hidden>
+      <ol class="activity-steps"></ol>
+    </div>`;
+  trackEl.appendChild(root);
+
+  const toggle = root.querySelector('.activity-toggle');
+  const summaryEl = root.querySelector('.activity-summary');
+  const elapsedEl = root.querySelector('.activity-elapsed');
+  const body = root.querySelector('.activity-body');
+  const list = root.querySelector('.activity-steps');
+
+  const formatSeconds = (ms) => {
+    const seconds = Math.max(0, Math.round(ms / 1000));
+    if (seconds < 60) return `${seconds}s`;
+    return `${Math.floor(seconds / 60)}m${String(seconds % 60).padStart(2, '0')}s`;
+  };
+
+  function currentStep() {
+    return [...steps].reverse().find(step => step.status === 'running') || steps[steps.length - 1];
+  }
+
+  function refreshHeader() {
+    const elapsed = formatSeconds(Date.now() - startedAt);
+    elapsedEl.textContent = elapsed;
+    if (finished) return;
+    const step = currentStep();
+    summaryEl.textContent = step ? `${step.title}…` : 'Preparando…';
+  }
+
+  function renderStep(step) {
+    const icon = step.status === 'done' ? '✓' : step.status === 'error' ? '!' : '';
+    const duration = step.endedAt
+      ? formatSeconds(step.endedAt - step.startedAt)
+      : formatSeconds(Date.now() - step.startedAt);
+    step.el.className = `activity-step ${step.status} kind-${step.kind}`;
+    step.el.innerHTML = `
+      <span class="activity-step-icon" aria-hidden="true">${icon}</span>
+      <span class="activity-step-main">
+        <span class="activity-step-head">
+          <span class="activity-step-title">${escapeHtml(step.title)}</span>
+          <span class="activity-step-time">${duration}</span>
+        </span>
+        ${step.detail ? `<span class="activity-step-detail">${escapeHtml(step.detail)}</span>` : ''}
+      </span>`;
+  }
+
+  function renderAll() {
+    steps.forEach(renderStep);
+    refreshHeader();
+  }
+
+  toggle.addEventListener('click', () => {
+    const expanded = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!expanded));
+    body.hidden = expanded;
+    root.classList.toggle('expanded', !expanded);
+    if (!expanded) renderAll();
+  });
+
+  timer = setInterval(() => {
+    if (!body.hidden) renderAll();
+    else refreshHeader();
+  }, 1000);
+  refreshHeader();
+
+  function addStep({ kind = 'status', title = 'Processando', detail = '' } = {}) {
+    const step = {
+      kind,
+      title,
+      detail: summarizeActivityValue(detail),
+      status: 'running',
+      startedAt: Date.now(),
+      endedAt: null,
+      el: document.createElement('li'),
+    };
+    steps.push(step);
+    list.appendChild(step.el);
+    renderAll();
+    return {
+      setDetail(nextDetail) {
+        step.detail = summarizeActivityValue(nextDetail);
+        renderAll();
+      },
+      complete(nextDetail) {
+        if (step.status !== 'running') return;
+        step.status = 'done';
+        step.endedAt = Date.now();
+        if (nextDetail) step.detail = summarizeActivityValue(nextDetail);
+        renderAll();
+      },
+      fail(nextDetail) {
+        if (step.status !== 'running') return;
+        step.status = 'error';
+        step.endedAt = Date.now();
+        if (nextDetail) step.detail = summarizeActivityValue(nextDetail);
+        renderAll();
+      },
+    };
+  }
+
+  function closeTrail(state, label) {
+    if (finished) return;
+    finished = true;
+    clearInterval(timer);
+    steps.forEach(step => {
+      if (step.status === 'running') {
+        step.status = state === 'error' ? 'error' : 'done';
+        step.endedAt = Date.now();
+      }
+    });
+    root.classList.remove('running');
+    root.classList.add(state);
+    const count = steps.length;
+    summaryEl.textContent = label || `Fez ${count} ${count === 1 ? 'etapa' : 'etapas'}`;
+    elapsedEl.textContent = formatSeconds(Date.now() - startedAt);
+    toggle.setAttribute('aria-expanded', 'false');
+    body.hidden = true;
+    root.classList.remove('expanded');
+    steps.forEach(renderStep);
+  }
+
+  return {
+    addStep,
+    finish() { closeTrail('done'); },
+    fail(message) { closeTrail('error', message || 'Algo deu errado'); },
+    interrupt() { closeTrail('interrupted', 'Geração interrompida'); },
+  };
+}
+
+/**
  * Cria um pill indicador no .message-tool-track da bolha do assistente.
  * Estados: running (spinner) → done (✅) ou error (❌).
  * Clicar no pill abre o painel lateral.
