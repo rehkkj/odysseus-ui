@@ -2256,3 +2256,21 @@ canvas[id^="bg-"]{opacity:.55}
   .activity-trail.running .activity-dot,.activity-step.running .activity-step-icon{animation:none}
   .activity-chevron{transition:none}
 }
+
+/* Cards: efeito um pouco menor, mas ainda presente (2026-12-28).
+   Filetes mais fracos e lentos, hover calmo, sombra leve. Sem tilt/spotlight/neon. */
+.chip{transition:border-color .45s ease,box-shadow .45s ease,background .45s ease}
+.chip:hover{
+  background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 5%,var(--bg-elevated)),color-mix(in srgb,var(--bg-secondary) 80%,transparent)) padding-box,
+  conic-gradient(from var(--od-angle),
+    transparent 0 44%,color-mix(in srgb,var(--accent) 28%,transparent) 48%,transparent 52%,
+    transparent 94%,color-mix(in srgb,var(--accent) 28%,transparent) 98%,transparent 100%) border-box;
+  border-color:transparent;
+  box-shadow:0 6px 18px rgba(0,0,0,.10);
+  animation:od-border-run 11s linear infinite!important}
+.tool-card,.note-card,.theme-swatch{transition:border-color .35s ease,box-shadow .35s ease,transform .35s ease}
+.tool-card:hover,.note-card:hover{transform:translateY(-1px)!important;
+  border-color:color-mix(in srgb,var(--accent) 26%,var(--border))!important;
+  box-shadow:0 6px 18px rgba(0,0,0,.10)!important}
+.theme-swatch:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.10)}
+@media(prefers-reduced-motion:reduce){.chip:hover{animation:none!important}}
