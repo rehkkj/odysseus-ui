@@ -463,6 +463,7 @@ function initToolPanelResize() {
         z-index: 95;
         display: none;
         transition: background 0.15s;
+        touch-action: none;
       }
       #tool-panel-resizer.visible { display: block; }
       #tool-panel-resizer:hover,
@@ -487,41 +488,46 @@ function initToolPanelResize() {
     document.documentElement.style.setProperty('--tool-panel-width', savedW + 'px');
   }
 
-  let isResizing = false, startX, startW;
-
-  resizer.addEventListener('mousedown', e => {
-    isResizing = true;
-    startX = e.clientX;
-    // Lê a largura atual da CSS variable (pode ter sido alterada em sessão anterior)
-    startW = parseInt(
-      getComputedStyle(document.documentElement).getPropertyValue('--tool-panel-width'), 10
-    ) || 380;
+  let isResizing = false, startX, startW, raf = 0, pendingX = null, activeId = null;
+  const applyResize = () => {
+    raf = 0;
+    if (!isResizing || pendingX === null) return;
+    const dx = startX - pendingX;
+    const maxW = Math.max(MIN_W, Math.min(MAX_W, window.innerWidth - 80));
+    const newW = Math.min(maxW, Math.max(MIN_W, startW + dx));
+    document.documentElement.style.setProperty('--tool-panel-width', newW + 'px');
+  };
+  resizer.addEventListener('pointerdown', e => {
+    if (e.button !== undefined && e.button !== 0) return;
+    isResizing = true; activeId = e.pointerId;
+    startX = e.clientX; pendingX = e.clientX;
+    startW = panel.getBoundingClientRect().width ||
+      parseInt(getComputedStyle(document.documentElement).getPropertyValue('--tool-panel-width'), 10) || 380;
     resizer.classList.add('resizing');
-    panel.style.transition = 'none';         // desativa animação de slide durante drag
-    document.body.style.cursor     = 'col-resize';
+    panel.style.transition = 'none';
+    panel.style.animation = 'none';
+    document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
+    try { resizer.setPointerCapture(e.pointerId); } catch (_) {}
     e.preventDefault();
   });
-
-  document.addEventListener('mousemove', e => {
-    if (!isResizing) return;
-    // dx > 0: mover mouse para esquerda = aumentar painel
-    const dx   = startX - e.clientX;
-    const newW = Math.min(MAX_W, Math.max(MIN_W, startW + dx));
-    document.documentElement.style.setProperty('--tool-panel-width', newW + 'px');
+  resizer.addEventListener('pointermove', e => {
+    if (!isResizing || e.pointerId !== activeId) return;
+    pendingX = e.clientX;
+    if (!raf) raf = requestAnimationFrame(applyResize);
   });
-
-  document.addEventListener('mouseup', () => {
-    if (!isResizing) return;
-    isResizing = false;
+  const endResize = e => {
+    if (!isResizing || (e && e.pointerId !== undefined && e.pointerId !== activeId)) return;
+    if (raf) cancelAnimationFrame(raf);
+    applyResize();
+    isResizing = false; activeId = null; pendingX = null;
     resizer.classList.remove('resizing');
-    panel.style.transition = '';             // restaura animação de abrir/fechar
-    document.body.style.cursor     = '';
+    panel.style.transition = '';
+    document.body.style.cursor = '';
     document.body.style.userSelect = '';
-    // Persiste a largura escolhida
-    const w = parseInt(
-      getComputedStyle(document.documentElement).getPropertyValue('--tool-panel-width'), 10
-    );
+    const w = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--tool-panel-width'), 10);
     if (!isNaN(w)) localStorage.setItem(LS_KEY, w);
-  });
+  };
+  resizer.addEventListener('pointerup', endResize);
+  resizer.addEventListener('pointercancel', endResize);
 }

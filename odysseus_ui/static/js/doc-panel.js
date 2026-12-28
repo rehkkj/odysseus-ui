@@ -374,8 +374,11 @@
       const right = panel.getBoundingClientRect().right;
       panel.classList.add('resizing');
       els.resizer.setPointerCapture(e.pointerId);
-      const move = ev => applyWidth(right - ev.clientX);
+      let raf = 0, pend = null;
+      const move = ev => { pend = ev.clientX; if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (pend !== null) applyWidth(right - pend); }); };
       const up = () => {
+        if (raf) cancelAnimationFrame(raf);
+        if (pend !== null) applyWidth(right - pend);
         panel.classList.remove('resizing');
         els.resizer.removeEventListener('pointermove', move);
         els.resizer.removeEventListener('pointerup', up);

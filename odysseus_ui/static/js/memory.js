@@ -335,42 +335,63 @@
   // ── Drag (window move) ────────────────────────────────────────────────────
   function _makeDraggable(win, handle) {
     if (!handle) return;
-    let sx, sy, ox, oy, dragging = false;
-
-    handle.addEventListener('mousedown', e => {
-      if (e.target.closest('button, input, select, textarea')) return;
+    handle.style.touchAction = 'none';
+    let drag = null, raf = 0, pending = null;
+    const apply = () => {
+      raf = 0;
+      if (!drag || !pending) return;
+      const w = win.offsetWidth;
+      const x = Math.min(Math.max(pending.x - drag.gx, -w + 80), window.innerWidth - 80);
+      const y = Math.min(Math.max(pending.y - drag.gy, 0), window.innerHeight - 48);
+      win.style.left = x + 'px';
+      win.style.top = y + 'px';
+    };
+    const onDown = e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (e.target.closest('button, input, select, textarea, a')) return;
       const rect = win.getBoundingClientRect();
+      win.style.animation = 'none';
+      win.style.transition = 'none';
+      win.style.transform = 'none';
       if (win.classList.contains('notes-pane-docked')) {
         win.classList.remove('notes-pane-docked');
-        win.style.right        = '';
-        win.style.bottom       = '';
-        win.style.height       = `${rect.height}px`;
-        win.style.top          = `${rect.top}px`;
-        win.style.left         = `${rect.left}px`;
+        win.style.right = ''; win.style.bottom = '';
+        win.style.width = rect.width + 'px';
+        win.style.height = rect.height + 'px';
         win.style.borderRadius = '10px';
-        win.style.boxShadow    = '0 8px 32px rgba(0,0,0,.55)';
+        win.style.boxShadow = '0 8px 32px rgba(0,0,0,.55)';
       }
-      ox = rect.left; oy = rect.top;
-      sx = e.clientX; sy = e.clientY;
-      dragging = true;
+      win.style.left = rect.left + 'px';
+      win.style.top = rect.top + 'px';
+      drag = { id: e.pointerId, gx: e.clientX - rect.left, gy: e.clientY - rect.top };
+      pending = { x: e.clientX, y: e.clientY };
       handle.style.cursor = 'grabbing';
+      document.body.style.userSelect = 'none';
+      try { handle.setPointerCapture(e.pointerId); } catch (_) {}
       e.preventDefault();
-    });
-
+    };
     const onMove = e => {
-      if (!dragging) return;
-      win.style.left = `${ox + e.clientX - sx}px`;
-      win.style.top  = `${Math.max(0, oy + e.clientY - sy)}px`;
+      if (!drag || e.pointerId !== drag.id) return;
+      pending = { x: e.clientX, y: e.clientY };
+      if (!raf) raf = requestAnimationFrame(apply);
     };
-    const onUp = () => {
-      if (dragging) { dragging = false; handle.style.cursor = 'grab'; }
+    const onUp = e => {
+      if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+      if (raf) cancelAnimationFrame(raf);
+      apply();
+      drag = null; pending = null;
+      handle.style.cursor = 'grab';
+      document.body.style.userSelect = '';
     };
-
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup',  onUp);
+    handle.addEventListener('pointerdown', onDown);
+    handle.addEventListener('pointermove', onMove);
+    handle.addEventListener('pointerup', onUp);
+    handle.addEventListener('pointercancel', onUp);
     win._removeDrag = () => {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup',  onUp);
+      handle.removeEventListener('pointerdown', onDown);
+      handle.removeEventListener('pointermove', onMove);
+      handle.removeEventListener('pointerup', onUp);
+      handle.removeEventListener('pointercancel', onUp);
     };
   }
 
@@ -394,7 +415,7 @@
       const el = document.createElement('div');
       el.className = 'pane-resize-handle';
       el.dataset.dir = h.dir;
-      el.style.cssText = `position:absolute;${h.style};cursor:${h.cursor};z-index:10;`;
+      el.style.cssText = `position:absolute;${h.style};cursor:${h.cursor};z-index:10;touch-action:none;`;
       win.appendChild(el);
       return el;
     });
@@ -416,7 +437,10 @@
     }
 
     function onMouseDown(e) {
+      if (e.button !== undefined && e.button !== 0) return;
       e.preventDefault();
+      win.style.animation = 'none'; win.style.transition = 'none'; win.style.transform = 'none';
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
       e.stopPropagation();
       dir = e.currentTarget.dataset.dir;
 
@@ -436,10 +460,16 @@
       document.body.style.userSelect = 'none';
     }
 
+    let _raf = 0, _pend = null;
     function onMouseMove(e) {
       if (!resizing) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
+      _pend = { x: e.clientX, y: e.clientY };
+      if (_raf) return;
+      _raf = requestAnimationFrame(() => { _raf = 0; if (!resizing || !_pend) return; _applyResize(_pend.x, _pend.y); });
+    }
+    function _applyResize(cx, cy) {
+      const dx = cx - startX;
+      const dy = cy - startY;
 
       let newLeft   = startRect.left;
       let newTop    = startRect.top;
@@ -463,7 +493,7 @@
       win.style.height = `${newHeight}px`;
       if (!win.classList.contains('notes-pane-docked')) {
         win.style.left = `${newLeft}px`;
-        win.style.top  = `${Math.max(0, newTop)}px`;
+        win.style.top  = `${Math.min(Math.max(0, newTop), Math.max(0, window.innerHeight - 48))}px`;
       }
     }
 
@@ -474,14 +504,11 @@
       document.body.style.userSelect = '';
     }
 
-    els.forEach(el => el.addEventListener('mousedown', onMouseDown));
-    document.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseup',   onMouseUp);
+    els.forEach(el => { el.addEventListener('pointerdown', onMouseDown); el.addEventListener('pointermove', onMouseMove); el.addEventListener('pointerup', onMouseUp); el.addEventListener('pointercancel', onMouseUp); });
 
     win._removeResize = () => {
       els.forEach(el => { try { el.remove(); } catch (_) {} });
-      document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup',   onMouseUp);
+      els.forEach(el => { el.removeEventListener('pointermove', onMouseMove); el.removeEventListener('pointerup', onMouseUp); el.removeEventListener('pointercancel', onMouseUp); });
     };
   }
 

@@ -228,34 +228,49 @@ function readPickerColors() {
 // =============================================================================
 
 function makeDraggable(popup, header) {
-  let isDragging = false, startX, startY, origX, origY;
-
-  header.addEventListener('mousedown', (e) => {
-    if (e.target.closest('button')) return;
-    isDragging = true;
-    popup.classList.add('dragging');
+  if (!popup || !header) return;
+  header.style.touchAction = 'none';
+  let drag = null, raf = 0, pending = null;
+  const apply = () => {
+    raf = 0;
+    if (!drag || !pending) return;
+    const w = popup.offsetWidth, h = popup.offsetHeight;
+    const x = Math.min(Math.max(pending.x - drag.gx, -w + 80), window.innerWidth - 80);
+    const y = Math.min(Math.max(pending.y - drag.gy, 0), window.innerHeight - 48);
+    popup.style.left = x + 'px';
+    popup.style.top = y + 'px';
+  };
+  header.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest('button, input, select, textarea, a')) return;
     const rect = popup.getBoundingClientRect();
-    startX = e.clientX;
-    startY = e.clientY;
-    origX = rect.left;
-    origY = rect.top;
+    // Congela na posicao visual atual: mata a animacao de entrada (fill both
+    // mantinha translate(-50%,-50%) e fazia o popup teleportar ao arrastar)
+    popup.style.animation = 'none';
+    popup.style.transition = 'none';
+    popup.style.transform = 'none';
+    popup.style.left = rect.left + 'px';
+    popup.style.top = rect.top + 'px';
+    drag = { id: e.pointerId, gx: e.clientX - rect.left, gy: e.clientY - rect.top };
+    pending = { x: e.clientX, y: e.clientY };
+    popup.classList.add('dragging');
+    try { header.setPointerCapture(e.pointerId); } catch (_) {}
     e.preventDefault();
   });
-
-  document.addEventListener('mousemove', (e) => {
-    if (!isDragging) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    popup.style.left = (origX + dx) + 'px';
-    popup.style.top = (origY + dy) + 'px';
-    popup.style.transform = 'none';
+  header.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    pending = { x: e.clientX, y: e.clientY };
+    if (!raf) raf = requestAnimationFrame(apply);
   });
-
-  document.addEventListener('mouseup', () => {
-    if (!isDragging) return;
-    isDragging = false;
+  const end = (e) => {
+    if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+    if (raf) cancelAnimationFrame(raf);
+    apply();
+    drag = null; pending = null;
     popup.classList.remove('dragging');
-  });
+  };
+  header.addEventListener('pointerup', end);
+  header.addEventListener('pointercancel', end);
 }
 
 // =============================================================================

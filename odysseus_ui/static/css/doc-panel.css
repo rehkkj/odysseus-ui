@@ -338,3 +338,6 @@
 .doc-avatar{box-shadow:0 8px 20px rgba(0,0,0,.3)}
 @media(max-width:900px){#doc-panel{box-shadow:-24px 0 64px rgba(0,0,0,.5)}.doc-page{border-radius:16px!important}}
 @media(prefers-reduced-motion:reduce){#doc-panel,.doc-tab,.doc-menu,.doc-version,.doc-library-item{animation:none!important}}
+
+.doc-resizer{touch-action:none}
+#doc-panel.resizing{transition:none!important;animation:none!important}
