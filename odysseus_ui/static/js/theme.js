@@ -186,6 +186,15 @@ function applyColors(colors) {
   // Balão de mensagem do usuário no chat — antes ficava travado no valor inicial do :root
   if (colors.userBubbleBg)     s.setProperty('--user-bubble-bg',       colors.userBubbleBg);
   if (colors.userBubbleBorder) s.setProperty('--user-bubble-border',   colors.userBubbleBorder);
+  // Texto sobre botoes de destaque: preto ou branco conforme a luminancia
+  // do accent, para nenhum tema ficar com texto invisivel/destoando
+  const acc = colors.accent || '';
+  const m = /^#([0-9a-f]{6})$/i.exec(acc.trim());
+  if (m) {
+    const n = parseInt(m[1], 16);
+    const lum = (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
+    s.setProperty('--on-accent', lum > 0.62 ? '#111111' : '#ffffff');
+  }
 }
 
 // =============================================================================

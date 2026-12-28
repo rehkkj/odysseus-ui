@@ -2138,3 +2138,22 @@ canvas[id^="bg-"]{opacity:.95}
   animation:od-border-run 7s linear infinite!important;opacity:1!important;visibility:visible!important}
 .chip::before{animation:none!important}
 @media(prefers-reduced-motion:reduce){.chip:hover{animation:none!important}}
+
+/* Auditoria de temas: toda cor de destaque deriva do tema ativo.
+   Nada de rosa/ciano fixo vazando para Preto, Branco, CASSI etc. */
+:root{
+  --od-cyan:color-mix(in srgb,var(--accent-hover) 72%,var(--text-primary));
+  --od-violet:var(--accent);
+  --od-pink:color-mix(in srgb,var(--accent) 68%,var(--accent-hover));
+  --on-accent:#ffffff;
+}
+#new-chat-btn,.icon-btn.send,.theme-tab.active,.notes-new-btn,.nf-btn-primary,
+#notes-toggle-btn.active,#memory-toggle-btn.active,.mem-cat-pill.active,
+.tool-panel-badge,.user-avatar{color:var(--on-accent)!important}
+#new-chat-btn svg,.icon-btn.send svg{stroke:currentColor}
+.chip:hover{color:var(--text-primary)}
+.message-bubble a{color:var(--accent-hover)}
+::selection{background:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--on-accent)}
+:focus-visible{outline-color:color-mix(in srgb,var(--accent) 80%,var(--text-primary))}
+.empty-state h2{background:linear-gradient(100deg,var(--text-primary) 20%,var(--accent-hover) 52%,var(--text-primary) 82%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.stop-btn{background:linear-gradient(135deg,var(--danger),color-mix(in srgb,var(--danger) 72%,#000));color:#fff}

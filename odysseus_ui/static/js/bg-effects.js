@@ -495,7 +495,11 @@
   // elas e nos acendendo ao passar. Movimento por delta-time, sem tremida.
   function _initCircuito(){
     const c=_canvasSetup('bg-circuito'),ctx=c.ctx;
-    const COLORS=['#39d5e8','#9a7bff','#7cf2c0','#e05cff'];
+    const _cs=getComputedStyle(document.documentElement);
+    const COLORS=[_cs.getPropertyValue('--accent').trim()||'#9a7bff',
+      _cs.getPropertyValue('--accent-hover').trim()||'#39d5e8',
+      _cs.getPropertyValue('--text-secondary').trim()||'#7cf2c0',
+      _cs.getPropertyValue('--accent').trim()||'#e05cff'];
     let traces=[],pulses=[],lastW=0,lastH=0,last=performance.now(),rebuildAt=0;
     const rand=(a,b)=>a+Math.random()*(b-a);
     function build(){
